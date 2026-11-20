@@ -161,10 +161,10 @@
       '<div class="panel-body"><h2 class="pane-h"><span class="n">' + pad(i + 1) + '</span><span class="t">' + esc(t.name) + '</span><span class="rule" aria-hidden="true"></span></h2>' +
       '<div class="tool"><div>' +
         '<p class="tool-desc">' + esc(t.desc[lang] || t.desc.en) + '</p>' +
-        '<p class="tool-meta"><span><b>' + esc(t.ver) + '</b></span><span>' + esc(T.updated) + ' <b>' + esc(t.updated) + '</b></span><span>single-file · offline</span></p>' +
+        '<p class="tool-meta"><span><b>' + esc(t.ver) + '</b></span><span>' + esc(T.updated) + ' <b>' + esc(t.updated) + '</b></span><span>' + esc(t.meta || 'single-file · offline') + '</span></p>' +
         '<ul class="tool-tags">' + t.tags.map(function (g) { return '<li>[ ' + esc(g) + ' ]</li>'; }).join("") + '</ul>' +
         '<div class="tool-actions"><a class="btn primary" href="' + esc(t.slug) + '/">' + esc(T.open) + ' <span class="arrow">→</span></a>' +
-        '<a class="btn" href="' + esc(t.slug) + '/index.html" download="' + esc(t.slug) + '.html">' + esc(T.download) + '</a></div>' +
+        (t.noDownload ? '' : '<a class="btn" href="' + esc(t.slug) + '/index.html" download="' + esc(t.slug) + '.html">' + esc(T.download) + '</a>') + '</div>' +
       '</div><ol class="feat">' + feats + '</ol></div></div></section>';
   }
   function readmePanel() {
