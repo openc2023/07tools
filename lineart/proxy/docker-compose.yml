@@ -1,0 +1,19 @@
+# 07 Tools · LineArt CORS proxy
+# Easiest: run install.sh on the router (it writes these files and starts the container).
+# Manual: put server.mjs + this file in /opt/lineart-proxy, then  docker compose up -d
+# Check:  curl http://127.0.0.1:8787/health   → ok
+services:
+  lineart-proxy:
+    image: node:22-alpine
+    container_name: lineart-proxy
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    volumes:
+      - ./server.mjs:/app/server.mjs:ro
+    network_mode: host          # binds straight on the router, so only one firewall rule is needed
+    environment:
+      - PORT=8787
+      - HOST=0.0.0.0            # set 127.0.0.1 once https://proxy.07s.link reverse-proxies to it
+      # - ORIGINS=https://another.page.com
+    mem_limit: 128m

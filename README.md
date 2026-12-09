@@ -8,6 +8,7 @@ STUDIO 7 的离线小工具集合：https://openc2023.github.io/07tools/
 | --- | --- | --- |
 | Sprite Align | `sprite-align/` | v2.0 |
 | ArchUV | `archuv/` | v0.6 |
+| LineArt | `lineart/` | v1.0 |
 
 ## 新增工具
 

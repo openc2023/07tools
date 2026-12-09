@@ -1,6 +1,24 @@
 /* 07 Tools 数据。新增工具：在 TOOLS 里加一项，并把工具文件放到 <slug>/index.html。 */
 window.TOOLS = [
   {
+    slug: "lineart",
+    name: "LineArt",
+    ver: "v1.0",
+    updated: "2026-12",
+    tags: ["2D", "line art", "AI", "Seedream", "Nano Banana", "FLUX 3", "class"],
+    meta: "online · your own API key",
+    desc: {
+      zh: "学生上传草稿和人物参考图，用自己的 API Key（即梦 / Nano Banana / FLUX 3.1）生成指定比例、指定风格的线稿。草稿不会被拉伸，Key 只存在本机浏览器。",
+      en: "Students upload a sketch and character references and use their own API key (Jimeng / Nano Banana / FLUX 3.1) to get line art at a set ratio and style. The sketch is never stretched, and the key stays in the browser.",
+      ko: "학생이 스케치와 인물 참고 이미지를 올리고 자기 API 키(지멍 / Nano Banana / FLUX 3.1)로 정한 비율과 스타일의 선화를 만듭니다. 스케치는 늘어나지 않고 키는 브라우저에만 저장됩니다."
+    },
+    features: {
+      zh: ["接口三选一：即梦 Seedream、Nano Banana（Gemini）、FLUX 3.1，可切换模型", "草稿是第 1 张图，等比放进所选比例的白色画布，不拉伸不变形", "人物参考最多 3 张，另可加 1 张风格样板", "8 种线稿风格，提示词自动生成，也可手改", "只列出模型原生支持的比例和尺寸档，按原生尺寸出图；可叠草稿检查变形", "注意：图片会发送到你选的 AI 服务"],
+      en: ["Pick an API: Jimeng Seedream, Nano Banana (Gemini) or FLUX 3.1, with model choice", "The sketch is image 1, placed on a white canvas at the chosen ratio, never stretched", "Up to 3 character references plus 1 optional style sample", "8 line-art styles with an auto prompt you can edit", "Only the ratios and size tiers each model supports natively, output at native size; overlay the sketch to check for warping", "Note: images are sent to the AI service you choose"],
+      ko: ["API 선택: 지멍 Seedream, Nano Banana(Gemini), FLUX 3.1, 모델 선택 가능", "스케치가 1번 이미지이며 정한 비율의 흰 캔버스에 늘리지 않고 놓임", "인물 참고 최대 3장과 스타일 견본 1장", "선화 스타일 8종, 프롬프트 자동 생성·수정 가능", "모델이 기본 지원하는 비율과 크기만 표시하고 원래 크기로 출력, 스케치를 겹쳐 변형 확인", "주의: 이미지는 선택한 AI 서비스로 전송됩니다"]
+    }
+  },
+  {
     slug: "sprite-align",
     name: "Sprite Align",
     ver: "v2.0",

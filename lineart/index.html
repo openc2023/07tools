@@ -1,0 +1,1968 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0c0d">
+<title>LineArt</title>
+<style>
+/* Code-editor workbench look, same tokens as sprite-align: purple headings, orange numbers, cyan labels, green actions. */
+:root{
+  color-scheme:light;
+  --bg:#eef1f5;--panel:#f8fafc;--panel2:#eef2f7;--hover:#e2eafb;--line:#d8dee8;--line2:#cdd5e0;
+  --text:#172235;--dim:#56657b;--faint:#748297;--accent:#1747e0;--on-accent:#fff;
+  --input:#fff;--primary:#1747e0;--on-primary:#fff;--danger:#c34656;
+  --purple:#7854b7;--green:#167b61;--orange:#ad660b;--cyan:#147e9c;--comment:#8391a5;
+  --status:#1747e0;--status-text:#fff;--code-bg:#e9eef7;
+  --dot:#c5cedc;--shadow:0 1px 2px #0f1d3a0d,0 8px 24px #0f1d3a12;
+  --ui:"Cascadia Code","Cascadia Mono","JetBrains Mono",Consolas,"Microsoft YaHei UI","Microsoft YaHei",monospace;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#0c0c0d;--panel:#141415;--panel2:#1a1a1c;--hover:#232326;--line:#26262a;--line2:#323237;
+  --text:#e4e4e7;--dim:#a1a1aa;--faint:#71717a;--accent:#5fa8ff;--on-accent:#0c0c0d;
+  --input:#0f0f10;--primary:#5fa8ff;--on-primary:#0c0c0d;--danger:#f2838f;
+  --purple:#c4a1f0;--green:#7fd1a8;--orange:#e5b26f;--cyan:#7cc8db;--comment:#6b6b74;
+  --status:#1a1a1c;--status-text:#a1a1aa;--code-bg:#1a1a1c;
+  --dot:#222225;--shadow:0 1px 2px #0006,0 12px 32px #0008;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0c0c0d;--panel:#141415;--panel2:#1a1a1c;--hover:#232326;--line:#26262a;--line2:#323237;
+  --text:#e4e4e7;--dim:#a1a1aa;--faint:#71717a;--accent:#5fa8ff;--on-accent:#0c0c0d;
+  --input:#0f0f10;--primary:#5fa8ff;--on-primary:#0c0c0d;--danger:#f2838f;
+  --purple:#c4a1f0;--green:#7fd1a8;--orange:#e5b26f;--cyan:#7cc8db;--comment:#6b6b74;
+  --status:#1a1a1c;--status-text:#a1a1aa;--code-bg:#1a1a1c;
+  --dot:#222225;--shadow:0 1px 2px #0006,0 12px 32px #0008;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--panel);color:var(--text);font:12px/1.5 var(--ui);overflow:hidden;-webkit-font-smoothing:antialiased;
+  display:grid;grid-template-rows:42px minmax(0,1fr) 24px}
+:lang(ko) body,:lang(ko) button,:lang(ko) input,:lang(ko) textarea,:lang(ko) select{font-family:"Cascadia Code",Consolas,"Malgun Gothic","맑은 고딕",monospace;word-break:keep-all}
+::selection{background:var(--accent);color:var(--on-accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:1.5px solid var(--accent);outline-offset:1px}
+[hidden]{display:none!important}
+a{color:var(--cyan)}
+.grow{flex:1}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:26px;padding:0 10px;border-radius:5px;text-decoration:none;
+  border:1px solid var(--line2);background:var(--panel2);cursor:pointer;white-space:nowrap;font-size:12px;transition:background .12s,border-color .12s,color .12s}
+.btn:hover{background:var(--hover);border-color:var(--faint)}
+.btn:active{transform:translateY(.5px)}
+.btn:disabled{opacity:.35;cursor:default;transform:none}
+.btn.primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.btn.primary:hover{opacity:.88}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
+.btn.ghost:hover{background:var(--hover);color:var(--text)}
+.btn.danger:hover{color:var(--danger);border-color:var(--danger)}
+.btn.icon{width:26px;padding:0}
+.btn.big{height:36px;font-size:13px;font-weight:600;width:100%}
+.btn svg{width:14px;height:14px;flex-shrink:0}
+.num{display:flex;align-items:center;height:26px;background:var(--input);border:1px solid var(--line2);border-radius:5px;min-width:0;transition:border-color .12s}
+.num:hover{border-color:var(--faint)}
+.num:focus-within{border-color:var(--accent)}
+.num input,.num select{flex:1;min-width:0;width:100%;border:0;background:transparent;padding:0 8px;height:100%;font-size:12px;outline:0}
+.num select{cursor:pointer}
+.num select option{background:var(--panel)}
+.num input::placeholder,textarea::placeholder{color:var(--faint)}
+textarea{width:100%;min-height:56px;resize:vertical;background:var(--input);border:1px solid var(--line2);border-radius:5px;padding:6px 8px;font-size:12px;line-height:1.55;outline:0}
+textarea:focus{border-color:var(--accent)}
+textarea.code{background:var(--code-bg);color:var(--dim);font-size:11px;min-height:150px}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;margin:0;width:14px;height:14px;flex-shrink:0;border:1px solid var(--line2);border-radius:4px;background:var(--input);display:inline-grid;place-content:center;cursor:pointer}
+input[type=checkbox]:checked{background:var(--text);border-color:var(--text)}
+input[type=checkbox]:checked::after{content:"";width:7px;height:3.5px;border-left:1.5px solid var(--panel);border-bottom:1.5px solid var(--panel);transform:translateY(-1px) rotate(-45deg)}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:20px;min-width:50px;cursor:ew-resize}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line2);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:var(--text);border:2px solid var(--panel)}
+input[type=range]::-moz-range-track{height:3px;background:var(--line2);border-radius:2px}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--text);border:2px solid var(--panel)}
+.chk{display:flex;align-items:center;gap:8px;min-height:24px;cursor:pointer;color:var(--dim)}
+.chk:hover{color:var(--text)}
+.hint{color:var(--faint);font-size:11px;line-height:1.65}
+.hint b{color:var(--orange);font-weight:500}
+.hint.warn{color:var(--orange)}
+
+/* top bar */
+#top{display:flex;align-items:center;gap:6px;padding:0 10px 0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:13px;margin-right:14px;white-space:nowrap}
+.brand svg{width:18px;height:18px;color:var(--accent)}
+.brand small{font:500 10px var(--ui);color:var(--faint);border:1px solid var(--line2);border-radius:4px;padding:0 5px}
+.brand .sub{font-weight:400;color:var(--comment);font-size:11.5px}
+.vsep{width:1px;height:18px;background:var(--line);margin:0 6px}
+#top .num{width:auto}
+
+/* workspace */
+#app{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:0}
+#side{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.group{padding:14px 14px 16px;border-bottom:1px solid var(--line)}
+.ghead{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:600;color:var(--purple);margin-bottom:10px;letter-spacing:.02em}
+.ghead::before{content:"## ";color:var(--comment);font-weight:400}
+.ghead span{margin-right:auto;padding-left:6px}
+.ghead em{font-style:normal;font-weight:400;color:var(--faint)}
+.field{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px;min-height:30px}
+.field>label{color:var(--cyan)}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:8px}
+
+/* segmented provider + ratio chips */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.seg button{height:auto;min-height:44px;padding:5px 4px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.3}
+.seg button b{font-weight:600;font-size:12px}
+.seg button small{font-size:10px;color:var(--faint)}
+.seg button:hover{background:var(--hover)}
+.seg button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));}
+.seg button.on b{color:var(--accent)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px}
+.chips button{height:58px;padding:4px 2px 3px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--orange);font-variant-numeric:tabular-nums}
+.chips button .box{flex:1;display:flex;align-items:center;justify-content:center;width:100%}
+.chips button i{display:block;border:1.5px solid var(--dim);border-radius:2px;background:var(--input)}
+.chips button:hover{background:var(--hover)}
+.chips button:hover i{border-color:var(--text)}
+.chips button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.chips button.on i{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--input))}
+.chips button.on span{color:var(--accent)}
+.out{font-size:12px;color:var(--dim);background:var(--code-bg);border-radius:5px;padding:6px 8px;line-height:1.6}
+.out .n{color:var(--orange)}
+.out .k{color:var(--cyan)}
+
+/* image slots */
+.slots{display:grid;grid-template-columns:1fr;gap:10px}
+.slot .lab{display:flex;align-items:baseline;gap:6px;margin-bottom:5px;color:var(--cyan)}
+.slot .lab em{font-style:normal;color:var(--faint);font-size:10.5px}
+.tray{display:flex;flex-wrap:wrap;gap:6px}
+.th{position:relative;width:64px;height:64px;border-radius:6px;border:1px solid var(--line2);background:var(--input) center/contain no-repeat;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:contain;display:block}
+.th button{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:4px;border:0;background:#000a;color:#fff;cursor:pointer;font-size:11px;line-height:18px;padding:0}
+.th span{position:absolute;left:0;right:0;bottom:0;font-size:9px;text-align:center;background:#000a;color:#fff;font-variant-numeric:tabular-nums}
+.add{width:64px;height:64px;border-radius:6px;border:1px dashed var(--line2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--faint);font-size:20px;background:transparent}
+.add:hover{border-color:var(--accent);color:var(--accent)}
+.slot.over .add{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.slot.big .th,.slot.big .add{width:100%;height:120px}
+
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--comment);font-size:11px;user-select:none}
+summary:hover{color:var(--text)}
+details[open] summary{margin-bottom:8px}
+
+/* main */
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;min-height:0;background:var(--bg)}
+.pane{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line)}
+.pane:last-child{border-right:0}
+.phead{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0}
+.phead .t{font-weight:600;color:var(--purple)}
+.phead .t::before{content:"// ";color:var(--comment);font-weight:400}
+.phead .m{color:var(--faint);font-size:11px;font-variant-numeric:tabular-nums}
+.stage{flex:1;position:relative;min-height:220px;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:18px 18px;display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden}
+.stage canvas,.stage .imgbox{max-width:100%;max-height:100%;box-shadow:0 0 0 1px var(--line2),var(--shadow);background:#fff}
+.imgbox{position:relative;display:inline-block;line-height:0}
+.imgbox img{max-width:100%;max-height:100%;display:block}
+.imgbox .ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply}
+#resBox{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#resBox img.main{max-width:100%;max-height:calc(100vh - 230px);display:block}
+.empty{text-align:center;color:var(--faint);line-height:1.8;max-width:300px}
+.empty b{display:block;color:var(--dim);font-size:13px;margin-bottom:4px}
+.busy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:color-mix(in srgb,var(--bg) 70%,transparent);z-index:3;color:var(--dim)}
+.spin{width:26px;height:26px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:color-mix(in srgb,var(--danger) 12%,var(--panel));border:1px solid var(--danger);color:var(--text);border-radius:6px;padding:8px 30px 8px 10px;font-size:11.5px;white-space:pre-wrap;word-break:break-word;max-height:40%;overflow:auto}
+.err button{position:absolute;top:4px;right:4px}
+#hist{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:var(--panel);border-top:1px solid var(--line);flex-shrink:0;min-height:76px;align-items:center}
+#hist:empty::before{content:attr(data-empty);color:var(--faint);margin:auto}
+#hist .h{flex:0 0 56px;height:56px;border-radius:5px;border:1px solid var(--line2);background:#fff;cursor:pointer;padding:0;overflow:hidden}
+#hist .h img{width:100%;height:100%;object-fit:contain;display:block}
+#hist .h.sel{outline:2px solid var(--accent);outline-offset:1px}
+.pill{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:11px}
+.postbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0}
+.postbar .num{width:auto}
+.postbar input[type=range]{width:64px}
+.checker{background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px!important}
+.checker canvas{background:transparent!important;box-shadow:none!important}
+#resBox canvas.main{max-width:100%;max-height:calc(100vh - 270px);display:block}
+.tog{display:flex;border:1px solid var(--line2);border-radius:5px;overflow:hidden;margin-left:6px}
+.tog button{height:24px;padding:0 9px;border:0;background:var(--panel2);cursor:pointer;font-size:11px;color:var(--dim)}
+.tog button+button{border-left:1px solid var(--line2)}
+.tog button.on{background:var(--text);color:var(--panel)}
+.tog button:disabled{opacity:.35;cursor:default}
+#srcCv{cursor:grab;touch-action:none}
+#resStage{touch-action:none}
+.pane:last-child>.phead{flex-wrap:wrap;height:auto;min-height:36px;padding:4px 10px;row-gap:4px}
+#resStage.zoomed{cursor:grab}
+#resStage.zoomed.drag{cursor:grabbing}
+#resBox .imgbox{transform-origin:50% 50%;will-change:transform}
+#srcCv.drag{cursor:grabbing}
+#srcCv.joint{cursor:move}
+#zoomN::-webkit-inner-spin-button{opacity:1}
+.phead{white-space:nowrap;overflow:hidden}
+.phead>*{flex-shrink:0}
+.phead .pill input[type=range]{width:60px}
+@media(max-width:1180px){.phead .pill>span:first-child,#frameMeta{display:none}}
+.pill input[type=range]{width:70px}
+
+:root[data-page="color"] .only-line,:root:not([data-page="color"]) .only-color{display:none!important}
+#pageTog button{height:26px;padding:0 14px;font-size:12px}
+/* status bar */
+#statusbar{display:flex;align-items:center;gap:16px;padding:0 12px;background:var(--status);color:var(--status-text);font-size:10.5px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+#statusbar::before{content:"●";font-size:8px;color:#7fe0b0}
+#statusbar.bad::before{color:#ff9aa5}
+#statusbar .k{opacity:.7}
+:root[data-theme="dark"] #statusbar .v{color:var(--orange)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #statusbar .v{color:var(--orange)}}
+
+/* phone / narrow: one column, page scrolls */
+@media(max-width:860px){
+  body{overflow:auto;height:auto;display:block}
+  #top{position:sticky;top:0;z-index:5;height:42px}
+  .brand .sub,#top .vsep{display:none}
+  #app{display:flex;flex-direction:column}
+  #side{border-right:0;overflow:visible}
+  main{grid-template-columns:1fr}
+  .pane{border-right:0;border-top:1px solid var(--line)}
+  .stage{min-height:300px}
+  #resBox img.main{max-height:70vh}
+  #statusbar{position:sticky;bottom:0;height:24px}
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c3-1 4-5 7-9s6-6 9-7"/><path d="M14 4.5l5.5 5.5"/><path d="M4 20l2.5-.5"/></svg>
+    LineArt <small>v1.0</small>
+    <span class="sub only-line" data-i="草稿 + 人物参考 → 指定比例线稿">草稿 + 人物参考 → 指定比例线稿</span>
+    <span class="sub only-color" data-i="线稿 → 画风 → 色块 → 平涂上色">线稿 → 画风 → 色块 → 平涂上色</span>
+  </div>
+  <div class="tog" id="pageTog" style="margin-left:14px"><button data-g="line" data-i="线稿">线稿</button><button data-g="color" data-i="上色">上色</button></div>
+  <div class="grow"></div>
+  <a class="btn ghost" href="../" data-i="← 07 工具箱">← 07 工具箱</a>
+  <div class="vsep"></div>
+  <div class="num"><select id="lang" aria-label="language"><option value="zh">中文</option><option value="en">EN</option><option value="ko">한국어</option></select></div>
+  <button class="btn icon ghost" id="theme" title="light / dark" aria-label="light / dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+
+<div id="app">
+  <aside id="side">
+    <!-- 1. API -->
+    <section class="group">
+      <div class="ghead"><span data-i="1 · 选择接口">1 · 选择接口</span><em data-i="Key 只存在这台电脑的浏览器里">Key 只存在这台电脑的浏览器里</em></div>
+      <div class="seg" id="provSeg">
+        <button data-p="seedream"><b data-i="即梦">即梦</b><small>Seedream</small></button>
+        <button data-p="gemini"><b>Nano Banana</b><small>Gemini</small></button>
+        <button data-p="flux"><b>FLUX</b><small>3.1 · BFL</small></button>
+      </div>
+      <div class="stack" style="margin-top:10px">
+        <div class="field"><label for="key">API Key</label>
+          <div class="row" style="flex-wrap:nowrap"><div class="num grow"><input id="key" type="password" autocomplete="off" spellcheck="false" data-ip="粘贴你的 Key" placeholder="粘贴你的 Key"></div>
+          <button class="btn icon" id="eye" title="show / hide" aria-label="show / hide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        </div>
+        <div class="field"><label for="model" data-i="模型">模型</label>
+          <div class="num"><select id="modelSel"></select></div>
+        </div>
+        <div class="field" id="modelCustom" hidden><label></label>
+          <div class="num"><input id="model" spellcheck="false" data-ip="填模型 ID" placeholder="填模型 ID"></div>
+        </div>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="remember" checked><span data-i="在本机记住 Key">在本机记住 Key</span></label>
+          <div class="grow"></div>
+          <a class="btn ghost" id="keyLink" target="_blank" rel="noopener" data-i="获取 Key ↗">获取 Key ↗</a>
+          <button class="btn ghost danger" id="forget" data-i="清除">清除</button>
+        </div>
+        <div class="hint" id="provHint"></div>
+      </div>
+      <details id="advDet">
+        <summary data-i="高级：跨域代理">高级：跨域代理</summary>
+        <div class="stack">
+          <div class="num"><select id="proxySel"></select></div>
+          <div class="num" id="proxyCustom" hidden><input id="proxy" spellcheck="false" placeholder="https://xxx.workers.dev"></div>
+          <div class="hint" data-i="浏览器直接调用即梦或 FLUX 会被跨域（CORS）拦截，所以默认经过两个中转：先试 proxy.07s.link（https），连不上再试路由器上的 8787（http，只有本地双击打开的 html 能用）。Gemini 可以直连。Key 只经过中转，不会被保存。">浏览器直接调用即梦或 FLUX 会被跨域（CORS）拦截，所以默认经过两个中转：先试 proxy.07s.link（https），连不上再试路由器上的 8787（http，只有本地双击打开的 html 能用）。Gemini 可以直连。Key 只经过中转，不会被保存。</div>
+          <div class="hint" id="proxyState"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 2. images -->
+    <section class="group">
+      <div class="ghead"><span data-i="2 · 图片">2 · 图片</span><em data-i="可拖入或 Ctrl+V 粘贴">可拖入或 Ctrl+V 粘贴</em></div>
+      <div class="slots">
+        <div class="slot big only-line" data-slot="sketch"><div class="lab"><span data-i="草稿">草稿</span><em data-i="必填 · 决定构图">必填 · 决定构图</em></div><div class="tray"></div></div>
+        <div class="slot only-line" data-slot="refs"><div class="lab"><span data-i="人物参考">人物参考</span><em data-i="最多 3 张 · 决定长相服装">最多 3 张 · 决定长相服装</em></div><div class="tray"></div></div>
+        <div class="slot only-line" data-slot="style"><div class="lab"><span data-i="风格样板">风格样板</span><em data-i="可选 · 一张想要的线稿样子">可选 · 一张想要的线稿样子</em></div><div class="tray"></div></div>
+        <div class="slot big only-color" data-slot="line"><div class="lab"><span data-i="① 线稿">① 线稿</span><em data-i="必填 · 线条一根都不改">必填 · 线条一根都不改</em></div><div class="tray"></div></div>
+        <div class="slot only-color" data-slot="cstyle"><div class="lab"><span data-i="② 画风参考">② 画风参考</span><em data-i="可选 · 最多 2 张 · 学它怎么上色">可选 · 最多 2 张 · 学它怎么上色</em></div><div class="tray"></div></div>
+        <div class="slot only-color" data-slot="blocks"><div class="lab"><span data-i="③ 色块">③ 色块</span><em data-i="可选 · 在线稿上随手涂的大色块，或一张配色">可选 · 在线稿上随手涂的大色块，或一张配色</em></div><div class="tray"></div></div>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+    </section>
+
+    <!-- 3. size -->
+    <section class="group">
+      <div class="ghead"><span data-i="3 · 画幅">3 · 画幅</span><em data-i="只列出这个模型原生支持的比例">只列出这个模型原生支持的比例</em></div>
+      <div class="chips" id="ratios"></div>
+      <div class="field" style="margin-top:8px"><label for="long" data-i="尺寸">尺寸</label>
+        <div class="num"><select id="long"></select></div>
+      </div>
+      <div class="hint" id="longNote" style="padding-left:72px;margin-top:-2px"></div>
+      <div class="out" id="sizeOut" style="margin-top:6px"></div>
+    </section>
+
+    <!-- 4. style -->
+    <section class="group">
+      <div class="ghead only-line"><span data-i="4 · 线稿风格">4 · 线稿风格</span></div>
+      <div class="ghead only-color"><span data-i="4 · 上色方式">4 · 上色方式</span></div>
+      <div class="only-color stack">
+        <div class="field"><label data-i="上色范围">上色范围</label>
+          <div class="tog" id="cRange" style="margin:0;width:max-content"><button data-r="bg" data-i="只上背景">只上背景</button><button data-r="all" data-i="全部">全部</button></div>
+        </div>
+        <div class="hint" id="cRangeHint" style="padding-left:72px"></div>
+        <label class="chk"><input type="checkbox" id="cFlatP"><span data-i="平涂：每块一个颜色，不要渐变、光照、阴影、高光">平涂：每块一个颜色，不要渐变、光照、阴影、高光</span></label>
+        <div class="hint" data-i="顺序固定：① 线稿（不改）→ ② 画风参考 → ③ 色块。色块只定「这块大概什么颜色」，涂出线也没关系，边界一律按线稿。出图后在本地把 AI 图减去线稿（线的位置用周围颜色补上）得到色层；勾「按线稿分区平涂」会再把每块压成一个颜色。最后把原线稿盖回去，所以线稿和色层可以分开下载。">顺序固定：① 线稿（不改）→ ② 画风参考 → ③ 色块。色块只定「这块大概什么颜色」，涂出线也没关系，边界一律按线稿。出图后在本地把 AI 图减去线稿（线的位置用周围颜色补上）得到色层；勾「按线稿分区平涂」会再把每块压成一个颜色。最后把原线稿盖回去，所以线稿和色层可以分开下载。</div>
+      </div>
+      <div class="only-line">
+      <div class="field"><label for="style" data-i="风格">风格</label>
+        <div class="num"><select id="style"></select></div>
+      </div>
+      <div class="field"><label data-i="以谁为准">以谁为准</label>
+        <div class="tog" id="follow" style="margin:0;width:max-content"><button data-f="char" data-i="人物为主">人物为主</button><button data-f="sketch" data-i="贴草稿">贴草稿</button></div>
+      </div>
+      <div class="hint" id="followHint" style="padding-left:72px"></div>
+      <label class="chk" id="twoWrap" style="margin-top:4px"><input type="checkbox" id="two"><span data-i="两步生成：先按参考画出摆好姿势的人物，再描成线稿（更像参考，费用 ×2）">两步生成：先按参考画出摆好姿势的人物，再描成线稿（更像参考，费用 ×2）</span></label>
+      <div class="field"><label for="skStr" data-i="草稿强度">草稿强度</label>
+        <div class="row" style="flex-wrap:nowrap"><input type="range" id="skStr" min="20" max="100" step="5" style="flex:1"><span class="m" id="skStrV" style="min-width:36px;color:var(--orange)"></span></div>
+      </div>
+      <div class="hint" style="padding-left:72px" data-i="越淡，越按人物参考重画头型和身材；越浓，越贴着草稿线条。">越淡，越按人物参考重画头型和身材；越浓，越贴着草稿线条。</div>
+      <div class="field"><label for="skBlur" data-i="草稿模糊">草稿模糊</label>
+        <div class="row" style="flex-wrap:nowrap"><input type="range" id="skBlur" min="0" max="16" step="1" style="flex:1"><span class="m" id="skBlurV" style="min-width:36px;color:var(--orange)"></span></div>
+      </div>
+      <div class="hint" style="padding-left:72px" data-i="模糊后只剩大致动作，草稿里画错的线条不会被照抄。">模糊后只剩大致动作，草稿里画错的线条不会被照抄。</div>
+      <label class="chk" style="margin-top:4px"><input type="checkbox" id="clean"><span data-i="草稿去色、底色变白（去掉红色辅助线和灰底）">草稿去色、底色变白（去掉红色辅助线和灰底）</span></label>
+      </div>
+      <div class="stack" style="margin-top:6px">
+        <div id="poseTxtWrap" hidden><div class="hint" data-i="姿势描述（按火柴人自动写，可以改）：草稿照样发，但排在人物参考后面、只当粗略提示；姿势主要靠这段文字。">姿势描述（按火柴人自动写，可以改）：草稿照样发，但排在人物参考后面、只当粗略提示；姿势主要靠这段文字。</div>
+        <textarea id="poseTxt" rows="4" style="margin-bottom:6px"></textarea><button class="btn ghost" id="poseTxtReset" hidden data-i="恢复自动">恢复自动</button></div>
+        <textarea id="extra" data-ip="补充要求（可选），例如：线条更粗；保留衣服褶皱；去掉背景" placeholder="补充要求（可选），例如：线条更粗；保留衣服褶皱；去掉背景"></textarea>
+      </div>
+      <details>
+        <summary data-i="查看 / 修改提示词">查看 / 修改提示词</summary>
+        <textarea id="prompt" class="code" spellcheck="false"></textarea>
+        <div class="row" style="margin-top:6px"><span class="hint grow" id="promptState"></span><button class="btn ghost" id="promptReset" data-i="恢复自动">恢复自动</button></div>
+      </details>
+    </section>
+
+    <section class="group">
+      <button class="btn primary big" id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg><span class="only-line" data-i="生成线稿">生成线稿</span><span class="only-color" data-i="开始上色">开始上色</span></button>
+      <div class="hint" id="goHint" style="margin-top:8px"></div>
+    </section>
+  </aside>
+
+  <main>
+    <section class="pane">
+      <div class="phead"><span class="t only-line" data-i="送出的草稿画布">送出的草稿画布</span><span class="t only-color" data-i="送出的线稿画布">送出的线稿画布</span>
+        <div class="tog" id="fitMode"><button data-m="contain" data-i="补白">补白</button><button data-m="cover" data-i="裁切">裁切</button></div>
+        <label class="pill" title="zoom"><span data-i="缩放">缩放</span><input type="range" id="zoom" min="50" max="300" step="1" value="100"><span class="num" style="width:62px;height:22px"><input type="number" id="zoomN" min="10" max="400" step="1" value="100" style="padding:0 2px 0 6px;font-variant-numeric:tabular-nums"></span><span class="m">%</span></label>
+        <button class="btn ghost" id="center" data-i="居中">居中</button>
+        <label class="pill only-color" id="blkWrap"><input type="checkbox" id="blkOn" checked><span data-i="叠色块">叠色块</span></label>
+        <div class="tog only-line" id="poseSrc" title="pose"><button data-s="sketch" data-i="发草稿">发草稿</button><button data-s="skel" data-i="发火柴人">发火柴人</button><button data-s="text" data-i="弱化草稿">弱化草稿</button></div>
+        <button class="btn ghost" id="skAuto" data-i="识别火柴人">识别火柴人</button>
+        <button class="btn ghost" id="skFit" data-i="套参考比例">套参考比例</button>
+        <button class="btn ghost" id="skReset" data-i="重置" title="drag = joint + everything below it · Shift+drag = this joint only">重置</button>
+        <div class="grow"></div><span class="m" id="frameMeta"></span></div>
+      <div class="stage" id="srcStage">
+        <canvas id="srcCv" hidden></canvas>
+        <div class="empty only-line" id="srcEmpty"><b data-i="先放一张草稿">先放一张草稿</b><span data-i="草稿会按选好的比例放进白色画布，不拉伸。虚线框是草稿本身的位置。">草稿会按选好的比例放进白色画布，不拉伸。虚线框是草稿本身的位置。</span></div>
+        <div class="empty only-color" id="srcEmptyC"><b data-i="先放一张线稿">先放一张线稿</b><span data-i="可以直接在「线稿」页的结果上点「去上色」。比例会自动选最接近线稿的。">可以直接在「线稿」页的结果上点「去上色」。比例会自动选最接近线稿的。</span></div>
+      </div>
+    </section>
+    <section class="pane">
+      <div class="phead"><span class="t" data-i="结果">结果</span>
+        <button class="btn ghost" id="rzOut" title="−">−</button><span class="m" id="rzV" style="min-width:40px;text-align:center">100%</span><button class="btn ghost" id="rzIn" title="+">+</button>
+        <button class="btn ghost" id="rzFit" data-i="适合" title="double-click">适合</button>
+        <div class="grow"></div>
+        <label class="pill" id="ovWrap" hidden><input type="checkbox" id="ovOn"><span data-i="叠草稿对比">叠草稿对比</span><input type="range" id="ovAmt" min="10" max="90" value="45"></label>
+        <button class="btn only-line" id="toColor" hidden data-i="去上色 →">去上色 →</button>
+        <button class="btn only-line" id="dlT" disabled data-i="透明 PNG" title="">透明 PNG</button>
+        <button class="btn only-color" id="dlFill" disabled data-i="色层 PNG">色层 PNG</button>
+        <button class="btn only-color" id="dlLine" disabled data-i="线稿层 PNG">线稿层 PNG</button>
+        <button class="btn only-color" id="dlPsd" disabled data-i="分层 PSD">分层 PSD</button>
+        <button class="btn" id="dl" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg><span data-i="下载 PNG">下载 PNG</span></button>
+      </div>
+      <div class="postbar" id="cbar" hidden>
+        <label class="chk" title=""><input type="checkbox" id="cAlign"><span data-i="自动对齐线稿">自动对齐线稿</span></label><span class="m" id="cAlignV"></span>
+        <label class="chk"><input type="checkbox" id="cLock"><span data-i="盖回原线稿">盖回原线稿</span></label>
+        <label class="chk"><input type="checkbox" id="cFlat"><span data-i="按线稿分区平涂">按线稿分区平涂</span></label>
+        <label class="pill"><span data-i="补缝">补缝</span><input type="range" id="cGap" min="0" max="6" step="1"></label>
+        <div class="tog" id="cView"><button data-v="mix" data-i="合成">合成</button><button data-v="fill" data-i="色层">色层</button><button data-v="raw" data-i="AI 原图">AI 原图</button></div>
+      </div>
+      <div class="postbar" id="postbar" hidden>
+        <label class="chk"><input type="checkbox" id="pvOn"><span data-i="透明预览">透明预览</span></label>
+        <div class="num"><select id="pPreset"></select></div>
+        <input type="color" id="pColor" title="line colour">
+        <label class="pill"><span data-i="粗细">粗细</span><input type="range" id="pThick" min="-1" max="3" step="0.5"></label>
+        <label class="pill"><span data-i="抖动">抖动</span><input type="range" id="pWobble" min="0" max="3" step="0.1"></label>
+        <label class="pill"><span data-i="浓淡">浓淡</span><input type="range" id="pPress" min="0" max="0.8" step="0.05"></label>
+        <label class="pill"><span data-i="纹理">纹理</span><input type="range" id="pGrain" min="0" max="0.9" step="0.05"></label>
+      </div>
+      <div class="stage" id="resStage">
+        <div id="resBox"><div class="empty"><b data-i="还没有结果">还没有结果</b><span data-i="填好 Key、放好草稿，点「生成线稿」。">填好 Key、放好草稿，点「生成线稿」。</span></div></div>
+        <div class="busy" id="busy" hidden><div class="spin"></div><span id="busyT"></span></div>
+        <div class="err" id="err" hidden><span id="errT"></span><button class="btn icon ghost" id="errX" aria-label="close">×</button></div>
+      </div>
+      <div id="hist" data-empty="—"></div>
+    </section>
+  </main>
+</div>
+
+<footer id="statusbar"><span id="status"></span><span class="grow"></span><span><span class="k">api </span><span class="v" id="sbProv"></span></span><span><span class="k">size </span><span class="v" id="sbSize"></span></span><span><span class="k">time </span><span class="v" id="sbTime">—</span></span></footer>
+
+<script>
+"use strict";
+/* ---------- i18n: Chinese text is the key, [en, ko] ---------- */
+const I18N={
+"草稿 + 人物参考 → 指定比例线稿":["Sketch + character ref → line art at a set ratio","스케치 + 인물 참고 → 지정 비율 선화"],
+"← 07 工具箱":["← 07 Tools","← 07 도구"],
+"1 · 选择接口":["1 · API","1 · API 선택"],
+"Key 只存在这台电脑的浏览器里":["Key stays in this browser","키는 이 브라우저에만 저장"],
+"即梦":["Jimeng","지멍"],
+"粘贴你的 Key":["Paste your key","키를 붙여 넣으세요"],
+"模型":["Model","모델"],
+"Seedream 5.5 · 最新（推荐）":["Seedream 5.5 · newest (recommended)","Seedream 5.5 · 최신(추천)"],
+"Seedream 4.0 · 旧版，可到 4K":["Seedream 4.0 · older, up to 4K","Seedream 4.0 · 이전 버전, 4K까지"],
+"Nano Banana · 2.5 Flash，固定约 1K":["Nano Banana · 2.5 Flash, fixed ~1K","Nano Banana · 2.5 Flash, 약 1K 고정"],
+"Nano Banana Pro · 3 Pro，1K–4K":["Nano Banana Pro · 3 Pro, 1K–4K","Nano Banana Pro · 3 Pro, 1K–4K"],
+"FLUX 3.1 · 高质量（推荐）":["FLUX 3.1 · quality (recommended)","FLUX 3.1 · 고품질(추천)"],
+"FLUX 3.1 · 快速":["FLUX 3.1 · fast","FLUX 3.1 · 빠르게"],
+"FLUX 3 · 上一代":["FLUX 3 · previous","FLUX 3 · 이전 세대"],
+"FLUX 3 Klein · 开源权重，便宜快":["FLUX 3 Klein · open weights, cheap and fast","FLUX 3 Klein · 오픈 웨이트, 싸고 빠름"],
+"FLUX.2 Pro · 旧版":["FLUX.2 Pro · old version","FLUX.2 Pro · 이전 버전"],
+"Seedream 5.5：总像素 92 万–829 万":["Seedream 5.5: 0.92–8.29 MP total","Seedream 5.5: 총 92만–829만 화소"],
+"Seedream 4.0：总像素 92 万–1678 万":["Seedream 4.0: 0.92–16.8 MP total","Seedream 4.0: 총 92만–1678만 화소"],
+"Seedream 5.0：总像素 92 万–462 万":["Seedream 5.0: 0.92–4.62 MP total","Seedream 5.0: 총 92만–462만 화소"],
+"未知模型：按 1536–2048 处理":["Unknown model: treated as 1536–2048","알 수 없는 모델: 1536–2048로 처리"],
+"Gemini 3 Pro Image：1K / 2K / 4K 三档":["Gemini 3 Pro Image: 1K / 2K / 4K","Gemini 3 Pro Image: 1K / 2K / 4K 세 단계"],
+"Gemini 2.5 Flash Image：固定约 1K，不能选更大":["Gemini 2.5 Flash Image: fixed at about 1K, no larger size","Gemini 2.5 Flash Image: 약 1K 고정, 더 크게 못 함"],
+"FLUX.2：最多 4MP（约 2048×2048）":["FLUX.2: up to 4 MP (about 2048×2048)","FLUX.2: 최대 4MP(약 2048×2048)"],
+"FLUX 3：带参考图时最多 4MP（约 2048×2048）":["FLUX 3: up to 4 MP with reference images (about 2048×2048)","FLUX 3: 참고 이미지가 있으면 최대 4MP(약 2048×2048)"],
+"FLUX 3 Klein：1K / 1.5K / 2K / 4K，最多约 16.8MP":["FLUX 3 Klein: 1K / 1.5K / 2K / 4K, up to about 16.8 MP","FLUX 3 Klein: 1K / 1.5K / 2K / 4K, 최대 약 16.8MP"],
+"FLUX 3.1：1K / 2K / 4K，最多约 16.8MP":["FLUX 3.1: 1K / 2K / 4K, up to about 16.8 MP","FLUX 3.1: 1K / 2K / 4K, 최대 약 16.8MP"],
+"未知模型：按 1024–2048 处理":["Unknown model: treated as 1024–2048","알 수 없는 모델: 1024–2048로 처리"],
+"超过这个模型的像素上限，已等比缩小":["Above this model's pixel limit; scaled down evenly","이 모델의 화소 상한을 넘어 같은 비율로 줄임"],
+"低于这个模型的像素下限，已等比放大":["Below this model's pixel minimum; scaled up evenly","이 모델의 화소 하한보다 작아 같은 비율로 키움"],
+"只列出这个模型原生支持的比例":["only ratios this model supports natively","이 모델이 기본 지원하는 비율만 표시"],
+"模型按这个比例原生出图，像素以实际返回为准，不再缩放或裁切。":["The model renders natively at this ratio; the exact pixels are whatever it returns. No rescaling or cropping.","모델이 이 비율로 직접 그리며, 실제 화소는 돌려받은 그대로입니다. 크기 조정·자르기 없음."],
+"按这个宽高原生出图，不再缩放或裁切。":["Rendered natively at this width × height. No rescaling or cropping.","이 가로×세로로 직접 그립니다. 크기 조정·자르기 없음."],
+"草稿比例和画幅不同，两边补了白，草稿本身不变形。":["The sketch ratio differs from the canvas, so white margins were added; the sketch itself is not distorted.","스케치 비율이 캔버스와 달라 여백을 흰색으로 채웠고, 스케치 자체는 변형되지 않습니다."],
+"Seedream 5.5：任意宽高，总像素 92 万–829 万":["Seedream 5.5: any width × height, 0.92–8.29 MP","Seedream 5.5: 임의 가로×세로, 총 92만–829만 화소"],
+"Seedream 4.0：任意宽高，总像素 92 万–1678 万":["Seedream 4.0: any width × height, 0.92–16.8 MP","Seedream 4.0: 임의 가로×세로, 총 92만–1678만 화소"],
+"Seedream 5.0：任意宽高，总像素 92 万–462 万":["Seedream 5.0: any width × height, 0.92–4.62 MP","Seedream 5.0: 임의 가로×세로, 총 92만–462만 화소"],
+"Nano Banana Pro：10 种比例 × 1K / 2K / 4K，像素由模型决定":["Nano Banana Pro: 10 ratios × 1K / 2K / 4K; the model sets the pixels","Nano Banana Pro: 비율 10종 × 1K / 2K / 4K, 화소는 모델이 결정"],
+"Nano Banana：10 种比例，固定约 1K，像素由模型决定":["Nano Banana: 10 ratios, fixed at about 1K; the model sets the pixels","Nano Banana: 비율 10종, 약 1K 고정, 화소는 모델이 결정"],
+"FLUX.2：任意宽高（16 的倍数），最多 4MP":["FLUX.2: any width × height (multiples of 16), up to 4 MP","FLUX.2: 임의 가로×세로(16의 배수), 최대 4MP"],
+"FLUX 3：15 种比例，按精确宽高出图；带参考图最多 4MP":["FLUX 3: 15 ratios at an exact width × height; up to 4 MP with reference images","FLUX 3: 비율 15종, 정확한 가로×세로로 생성; 참고 이미지가 있으면 최대 4MP"],
+"FLUX 3 Klein：15 种比例，按精确宽高出图，最多约 16MP":["FLUX 3 Klein: 15 ratios at an exact width × height, up to about 16 MP","FLUX 3 Klein: 비율 15종, 정확한 가로×세로, 최대 약 16MP"],
+"FLUX 3.1：15 种比例，按精确宽高出图，最多约 16MP":["FLUX 3.1: 15 ratios at an exact width × height, up to about 16 MP","FLUX 3.1: 비율 15종, 정확한 가로×세로, 최대 약 16MP"],
+"未知模型：按任意宽高、最多 4MP 处理":["Unknown model: treated as any width × height, up to 4 MP","알 수 없는 모델: 임의 가로×세로, 최대 4MP로 처리"],
+"补白":["Fit","여백"],
+"裁切":["Fill","채우기"],
+"缩放":["Zoom","확대"],
+"居中":["Center","가운데"],
+"草稿没有铺满画幅，空的地方补白，草稿本身不变形。":["The sketch doesn't fill the frame; empty areas are white and the sketch is not distorted.","스케치가 캔버스를 다 채우지 않아 빈 곳은 흰색이며, 스케치는 변형되지 않습니다."],
+"草稿超出画幅的部分会被裁掉，可在左边拖动调整位置。":["Parts of the sketch outside the frame are cropped; drag it on the left to reposition.","캔버스 밖으로 나간 스케치 부분은 잘립니다. 왼쪽에서 끌어 위치를 조정하세요."],
+"以谁为准":["Priority","기준"],
+"人物":["Character","인물"],
+"草稿去色、底色变白（去掉红色辅助线和灰底）":["Clean the sketch: grayscale, white paper, fade red guide lines","스케치 정리: 흑백, 흰 바탕, 빨간 보조선 흐리게"],
+"没有人物参考时，只按草稿画。":["Without a character reference, only the sketch is used.","인물 참고가 없으면 스케치만 따릅니다."],
+"透明 PNG":["Transparent PNG","투명 PNG"],
+"手绘钢笔":["Hand-inked pen","손그림 펜"],
+"透明预览":["Transparent preview","투명 미리보기"],
+"粗细":["Weight","굵기"],
+"抖动":["Wobble","떨림"],
+"浓淡":["Pressure","농담"],
+"纹理":["Grain","질감"],
+"干净":["Clean","깔끔"],
+"钢笔":["Pen","펜"],
+"铅笔":["Pencil","연필"],
+"马克笔":["Marker","마커"],
+"处理中…":["Processing…","처리 중…"],
+"跟随人物参考画风":["Match the reference's drawing style","인물 참고 화풍 따르기"],
+"草稿强度":["Sketch strength","스케치 강도"],
+"越淡，越按人物参考重画头型和身材；越浓，越贴着草稿线条。":["Fainter = head and body redrawn from the reference; stronger = closer to the sketch lines.","옅을수록 머리와 체형을 인물 참고대로 다시 그리고, 진할수록 스케치 선을 따릅니다."],
+"人物为主":["Character first","인물 우선"],
+"贴草稿":["Follow sketch","스케치 따르기"],
+"线条照着草稿画，人物参考只补发型、五官、衣服等细节。":["Lines follow the sketch; the reference only adds hair, face and clothing details.","선은 스케치를 따르고, 참고는 머리·얼굴·옷 등 세부만 보탭니다."],
+"长相、体型、比例全按人物参考，草稿只提供姿势和大致位置（推荐）。":["Look, body shape and proportions all come from the reference; the sketch only gives the pose and rough placement (recommended).","생김새·체형·비율은 모두 인물 참고를 따르고, 스케치는 자세와 대략의 위치만 줍니다(추천)."],
+"两步生成：先按参考画出摆好姿势的人物，再描成线稿（更像参考，费用 ×2）":["Two steps: first draw the posed character from the reference, then trace it into line art (closer to the reference, costs ×2)","2단계 생성: 먼저 참고대로 자세를 잡은 인물을 그린 뒤 선화로 따기(참고와 더 닮음, 비용 ×2)"],
+"第 1 步：画人物…":["Step 1: drawing the character…","1단계: 인물 그리는 중…"],
+"第 2 步：描成线稿…":["Step 2: tracing into line art…","2단계: 선화로 따는 중…"],
+"草稿模糊":["Sketch blur","스케치 흐림"],
+"模糊后只剩大致动作，草稿里画错的线条不会被照抄。":["Blurred, only the overall action remains, so mistakes in the sketch are not copied.","흐리게 하면 대략의 동작만 남아 스케치의 잘못된 선을 따라 그리지 않습니다."],
+"发草稿":["Send sketch","스케치 보내기"],
+"发火柴人":["Send OpenPose","OpenPose 보내기"],
+"识别火柴人":["Detect pose","자세 인식"],
+"重置":["Reset","초기화"],
+"识别火柴人…":["Detecting pose…","자세 인식 중…"],
+"已识别，拖动关节点可以修正。":["Pose detected; drag the joints to fix it.","자세를 인식했습니다. 관절점을 끌어 고칠 수 있습니다."],
+"没认出人形，请手动拖关节点。":["No figure found; drag the joints by hand.","인물을 찾지 못했습니다. 관절점을 직접 끌어 주세요."],
+"识别火柴人要用 Gemini Key（免费的就行）：在「1 · 选择接口」里点 Nano Banana 填一次 Key，再切回来。也可以直接拖关节点。":["Pose detection uses a Gemini key (a free one is enough): pick Nano Banana under 1 · API, paste a key once, then switch back. You can also drag the joints by hand.","자세 인식에는 Gemini 키가 필요합니다(무료 키로 충분): 「1 · API 선택」에서 Nano Banana를 골라 키를 한 번 넣고 다시 돌아오세요. 관절점을 직접 끌어도 됩니다."],
+"套参考比例":["Use reference proportions","참고 비율 적용"],
+"读取人物参考比例…":["Reading the reference proportions…","인물 참고 비율 읽는 중…"],
+"已按人物参考的比例调整火柴人。":["Stick figure adjusted to the reference's proportions.","막대인간을 인물 참고 비율로 맞췄습니다."],
+"有 Gemini Key（免费的就行）时会改用 Gemini 再认一次，它对草稿和 Q 版更准。":["With a Gemini key (a free one is enough) it retries with Gemini, which reads sketches and chibi figures better.","Gemini 키(무료로 충분)가 있으면 Gemini로 다시 인식합니다. 스케치와 SD 캐릭터에 더 정확합니다."],
+"识别模型没加载成功（要联网）：":["The pose model did not load (needs internet): ","자세 인식 모델을 불러오지 못했습니다(인터넷 필요): "],
+"弱化草稿":["Sketch as hint","스케치는 힌트만"],
+"姿势描述（按火柴人自动写，可以改）：草稿照样发，但排在人物参考后面、只当粗略提示；姿势主要靠这段文字。":["Pose description (written from the skeleton, editable): the sketch is still sent, after the character reference and only as a rough hint; the pose mainly comes from this text.","자세 설명(뼈대에서 자동 작성, 수정 가능): 스케치도 보내지만 인물 참고 뒤에 두고 대략의 힌트로만 씁니다. 자세는 주로 이 글로 전합니다."],
+"恢复自动":["Back to auto","자동으로 되돌리기"],
+"「弱化草稿」要放人物参考图。":["\"Sketch as hint\" needs a character reference.","「스케치는 힌트만」에는 인물 참고가 필요합니다."],
+"线稿":["Line art", "선화"],
+"上色":["Colour", "채색"],
+"线稿 → 画风 → 色块 → 平涂上色":["Line art → style → colour blocks → flat colours", "선화 → 화풍 → 색 덩어리 → 평면 채색"],
+"浏览器直接调用即梦或 FLUX 会被跨域（CORS）拦截，所以默认经过两个中转：先试 proxy.07s.link（https），连不上再试路由器上的 8787（http，只有本地双击打开的 html 能用）。Gemini 可以直连。Key 只经过中转，不会被保存。":["Browsers block direct calls to Seedream and FLUX (CORS), so two relays are used by default: proxy.07s.link (https) first, then port 8787 on the router (http, only works when the html is opened from disk). Gemini works directly. Keys pass through the relay and are never stored.", "브라우저는 Seedream·FLUX 직접 호출을 CORS로 막기 때문에 기본으로 중계 두 개를 씁니다: 먼저 proxy.07s.link(https), 안 되면 공유기의 8787(http, 로컬에서 연 html만 가능). Gemini는 직접 연결됩니다. 키는 중계를 거칠 뿐 저장되지 않습니다."],
+"① 线稿":["① Line art", "① 선화"],
+"必填 · 线条一根都不改":["Required · no line is changed", "필수 · 선은 하나도 바꾸지 않음"],
+"② 画风参考":["② Colouring style", "② 화풍 참고"],
+"可选 · 最多 2 张 · 学它怎么上色":["Optional · up to 2 · how to colour", "선택 · 최대 2장 · 채색 방식"],
+"③ 色块":["③ Colour blocks", "③ 색 덩어리"],
+"可选 · 在线稿上随手涂的大色块，或一张配色":["Optional · rough colour blobs painted over the line art", "선택 · 선화 위에 대충 칠한 색 덩어리"],
+"4 · 上色方式":["4 · Colouring", "4 · 채색 방식"],
+"上色范围":["Area", "채색 범위"],
+"只上背景":["Background only", "배경만"],
+"全部":["Everything", "전체"],
+"平涂：每块一个颜色，不要渐变、光照、阴影、高光":["Flat: one colour per area, no gradients, lighting, shadows or highlights", "평면: 영역마다 한 색, 그라데이션·조명·그림자·하이라이트 없음"],
+"顺序固定：① 线稿（不改）→ ② 画风参考 → ③ 色块。色块只定「这块大概什么颜色」，涂出线也没关系，边界一律按线稿。出图后在本地把 AI 图减去线稿（线的位置用周围颜色补上）得到色层；勾「按线稿分区平涂」会再把每块压成一个颜色。最后把原线稿盖回去，所以线稿和色层可以分开下载。":["Fixed order: ① line art (unchanged) → ② style → ③ colour blocks. Blocks only say roughly which colour goes where; going over the lines is fine, borders always follow the line art. After generation the line art is subtracted from the AI image on this computer (the line pixels are refilled from the surrounding colour) to get the colour layer; “Flat-fill by line art” then turns each area into one colour. The original lines go back on top, so lines and colours download as separate layers.","순서 고정: ① 선화(변경 없음) → ② 화풍 → ③ 색 덩어리. 색 덩어리는 '여기는 대략 무슨 색'만 정하며 선을 넘어도 괜찮고, 경계는 항상 선화를 따릅니다. 생성 후 이 PC에서 AI 그림에서 선화를 빼고(선 자리는 주변 색으로 채움) 색 레이어를 만듭니다. 「선화 영역별 평면 채색」을 켜면 영역마다 한 색으로 만듭니다. 마지막에 원래 선화를 덮으므로 선화와 색 레이어를 따로 받을 수 있습니다."],
+"开始上色":["Colour it", "채색하기"],
+"送出的线稿画布":["Line art sent to the AI", "AI에 보내는 선화"],
+"叠色块":["Show blocks", "색 덩어리 보기"],
+"先放一张线稿":["Add a line art first", "먼저 선화를 올리세요"],
+"可以直接在「线稿」页的结果上点「去上色」。比例会自动选最接近线稿的。":["Or press “Colour it →” on a result of the Line art page. The closest ratio is picked automatically.", "「선화」 페이지 결과에서 「채색하러 →」를 눌러도 됩니다. 비율은 선화에 가장 가까운 것으로 자동 선택됩니다."],
+"去上色 →":["Colour it →", "채색하러 →"],
+"色层 PNG":["Colour layer PNG", "색 레이어 PNG"],
+"线稿层 PNG":["Line layer PNG", "선화 레이어 PNG"],
+"分层 PSD":["Layered PSD", "레이어 PSD"],
+"盖回原线稿":["Lay original lines on top", "원래 선화 덮기"],
+"按线稿分区平涂":["Flat-fill by line art", "선화 영역별 평면 채색"],
+"补缝":["Close gaps", "틈 메우기"],
+"合成":["Merged", "합성"],
+"色层":["Colours", "색 레이어"],
+"AI 原图":["AI original", "AI 원본"],
+"补充要求（可选），例如：天空傍晚的橙色；地面用浅灰；整体偏冷色":["Notes (optional), e.g. evening orange sky; light grey ground; cool overall", "추가 요청(선택), 예: 저녁 주황 하늘; 바닥은 연회색; 전체적으로 차가운 색"],
+"人物保持白色，只给背景和场景上色。":["Characters stay white; only the background and scenery are coloured.", "인물은 흰색으로 두고 배경과 장면만 칠합니다."],
+"人物和背景一起上色。":["Characters and background are coloured together.", "인물과 배경을 함께 칠합니다."],
+"缺少线稿":["Line art missing", "선화 없음"],
+"请先放一张线稿。":["Add a line art first.", "먼저 선화를 올리세요."],
+"上色中…":["Colouring…", "채색 중…"],
+"没有代理读不到 FLUX 的结果，本地平涂和分层用不了。":["Without a relay the FLUX result can't be read, so local flat fill and layers are unavailable.", "중계 없이는 FLUX 결과를 읽을 수 없어 로컬 평면 채색과 레이어를 쓸 수 없습니다."],
+"放好线稿，点「开始上色」。":["Add a line art, then press “Colour it”.", "선화를 올리고 「채색하기」를 누르세요."],
+"按线稿分区平涂…":["Flat-filling by line art…", "선화 영역별 채색 중…"],
+"自动：默认两个代理轮流试（推荐）":["Auto: try the two default relays (recommended)", "자동: 기본 중계 두 개를 차례로 시도(권장)"],
+"只限本地 html":["local html only", "로컬 html 전용"],
+"不用代理（直连）":["No relay (direct)", "중계 안 함(직접)"],
+"这次用的是：":["In use: ", "사용 중: "],
+"直连":["direct", "직접"],
+"网络请求失败：可能被跨域（CORS）拦截，或代理连不上。试过：":["Request failed: blocked by CORS or the relay is unreachable. Tried: ", "요청 실패: CORS 차단이거나 중계에 연결할 수 없습니다. 시도: "],
+"打开「高级：跨域代理」换一个再试；在线版（https）只能用 https 的代理。":["Pick another one under “Advanced: CORS proxy”; the online (https) page can only use an https relay.", "「고급: CORS 프록시」에서 다른 것을 고르세요. 온라인(https) 페이지는 https 중계만 쓸 수 있습니다."],
+"适合":["Fit", "맞춤"],
+"对齐：":["Aligned: ","정렬: "],
+"自动对齐线稿":["Auto-align to line art", "선화에 자동 정렬"],
+"（没找到可对齐的线）":["(no lines found to align)", "(정렬할 선을 찾지 못함)"],
+"这个模型这次实际出图是 ":["This model actually returned ", "이 모델의 실제 출력은 "],
+"，和送出的画布比例不完全一样。已记住这个尺寸，下一次会按它排画布，就不会偏了。":[", which is not exactly the ratio of the canvas sent. The size is remembered, and the next canvas uses it so nothing shifts.", "으로, 보낸 캔버스 비율과 조금 다릅니다. 이 크기를 기억해 다음부터 이 크기로 캔버스를 만들어 어긋나지 않습니다."],
+"画布按这个模型实际出图的尺寸排，送出的图和结果比例完全一致，不会偏移。":["The canvas uses the size this model really returns, so the image sent and the result have exactly the same ratio and nothing shifts.", "캔버스를 이 모델의 실제 출력 크기로 만들어, 보낸 그림과 결과의 비율이 정확히 같아 어긋나지 않습니다."],
+"这个模型只收比例，实际像素第一次出图后才知道；之后会按实际尺寸排画布。":["This model only takes a ratio; its real pixel size is known after the first run, then the canvas uses it.", "이 모델은 비율만 받으므로 실제 크기는 첫 생성 후에 알 수 있고, 그다음부터 그 크기로 캔버스를 만듭니다."],
+"Seedream 5.0 Flash · 极速便宜，1K–2K":["Seedream 5.0 Flash · fast & cheap, 1K–2K", "Seedream 5.0 Flash · 빠르고 저렴, 1K–2K"],
+"Seedream 5.0 Flash：任意宽高，总像素 92 万–462 万":["Seedream 5.0 Flash: any width × height, 0.92–4.62 MP", "Seedream 5.0 Flash: 임의 가로×세로, 총 92만–462만 픽셀"],
+"这个 Key 所在的火山方舟账号还没开通这个模型。去火山方舟控制台 →「开通管理」里开通它（新模型要单独开通），或者在「模型」里换一个已经开通的。":["The Volcengine Ark account of this key has not activated this model. Activate it in the Ark console under “开通管理” (each new model is activated separately), or pick a model that is already activated.", "이 키의 Volcengine Ark 계정에서 이 모델이 아직 활성화되지 않았습니다. Ark 콘솔의 「开通管理」에서 활성화하거나(새 모델은 따로 활성화), 이미 활성화된 모델로 바꾸세요."],
+"找不到这个模型 ID。在「模型」里换一个，或选「自定义…」填控制台里显示的模型 ID。":["Model ID not found. Pick another model, or choose “Custom…” and enter the ID shown in the console.", "모델 ID를 찾을 수 없습니다. 다른 모델을 고르거나 「직접 입력…」에 콘솔에 표시된 모델 ID를 넣으세요."],
+"服务器回了内容，但不完整或不是 JSON（收到 ":["The server answered, but the reply is incomplete or not JSON (received ", "서버가 응답했지만 내용이 불완전하거나 JSON이 아닙니다(받은 크기 "],
+" 字节）。多半是中转代理把返回截断了：请老师把路由器上的代理更新到最新版（重新运行 proxy/install.sh）；或在「高级：跨域代理」里换一个代理再试。":[" bytes). Most likely the relay cut it short: update the proxy on the router (run proxy/install.sh again), or pick another relay under “Advanced: CORS proxy”.", " 바이트). 대부분 중계 프록시가 응답을 잘랐기 때문입니다. 공유기의 프록시를 최신으로 업데이트(proxy/install.sh 다시 실행)하거나 「고급: CORS 프록시」에서 다른 중계를 고르세요."],
+"自定义…":["Custom…","직접 입력…"],
+"填模型 ID":["Model ID","모델 ID 입력"],
+"在本机记住 Key":["Remember key here","이 PC에 키 기억"],
+"获取 Key ↗":["Get a key ↗","키 발급 ↗"],
+"清除":["Clear","지우기"],
+"高级：跨域代理":["Advanced: CORS proxy","고급: CORS 프록시"],
+"浏览器直接调用即梦或 FLUX 可能被跨域（CORS）拦截。老师可以用同目录的 worker.js（Cloudflare）或 proxy/ 文件夹（Docker，自己的服务器或路由器）搭一个中转，把 https 地址填在这里，全班共用。Key 仍然只在学生本机。":["Browsers may block direct calls to Jimeng or FLUX (CORS). A teacher can set up a relay with worker.js (Cloudflare) or the proxy/ folder (Docker, on your own server or router) and put its https address here for the whole class. Keys still stay on each student's machine.","브라우저에서 지멍이나 FLUX를 직접 호출하면 CORS로 막힐 수 있습니다. 선생님이 같은 폴더의 worker.js(Cloudflare)나 proxy/ 폴더(Docker, 자체 서버나 공유기)로 중계를 만들고 https 주소를 여기에 넣으면 반 전체가 함께 쓸 수 있습니다. 키는 여전히 학생 PC에만 있습니다."],
+"2 · 图片":["2 · Images","2 · 이미지"],
+"可拖入或 Ctrl+V 粘贴":["drop or Ctrl+V","끌어 놓기 또는 Ctrl+V"],
+"草稿":["Sketch","스케치"],
+"必填 · 决定构图":["required · sets the composition","필수 · 구도를 정함"],
+"人物参考":["Character ref","인물 참고"],
+"最多 3 张 · 决定长相服装":["up to 3 · face and outfit","최대 3장 · 얼굴과 의상"],
+"风格样板":["Style sample","스타일 견본"],
+"可选 · 一张想要的线稿样子":["optional · line art you want to match","선택 · 원하는 선화 예시"],
+"3 · 画幅":["3 · Canvas","3 · 캔버스"],
+"比例对了，线稿才不会被拉歪":["the right ratio keeps lines from warping","비율이 맞아야 선이 찌그러지지 않습니다"],
+"尺寸":["Size","크기"],
+"输出时裁掉补的白边，还原草稿比例":["Crop the added margin back to the sketch ratio","덧붙인 여백을 잘라 스케치 비율로 복원"],
+"4 · 线稿风格":["4 · Line style","4 · 선화 스타일"],
+"风格":["Style","스타일"],
+"补充要求（可选），例如：线条更粗；保留衣服褶皱；去掉背景":["Extra notes (optional), e.g. thicker lines; keep cloth folds; no background","추가 요청(선택), 예: 선을 더 굵게, 옷 주름 유지, 배경 없음"],
+"查看 / 修改提示词":["View / edit prompt","프롬프트 보기 / 수정"],
+"恢复自动":["Auto","자동으로"],
+"已手动修改，不再自动更新":["Edited by hand; no longer auto-updated","직접 수정함 · 자동 갱신 안 됨"],
+"自动生成":["Auto-generated","자동 생성"],
+"生成线稿":["Generate line art","선화 생성"],
+"送出的草稿画布":["Canvas sent to the AI","AI에 보내는 캔버스"],
+"先放一张草稿":["Add a sketch first","먼저 스케치를 넣으세요"],
+"草稿会按选好的比例放进白色画布，不拉伸。虚线框是草稿本身的位置。":["The sketch is placed on a white canvas at the chosen ratio, never stretched. The dashed box is where the sketch sits.","스케치는 정한 비율의 흰 캔버스에 늘리지 않고 놓입니다. 점선 상자가 스케치의 위치입니다."],
+"结果":["Result","결과"],
+"叠草稿对比":["Overlay sketch","스케치 겹쳐 보기"],
+"下载 PNG":["Download PNG","PNG 내려받기"],
+"还没有结果":["No result yet","아직 결과가 없습니다"],
+"填好 Key、放好草稿，点「生成线稿」。":["Enter a key, add a sketch, then press Generate.","키를 넣고 스케치를 올린 뒤 「선화 생성」을 누르세요."],
+"生成中…":["Generating…","생성 중…"],
+"排队中…":["Queued…","대기 중…"],
+"读取结果…":["Fetching result…","결과 가져오는 중…"],
+"完成":["Done","완료"],
+"就绪":["Ready","준비"],
+"失败":["Failed","실패"],
+"缺少 API Key":["API key missing","API 키가 없습니다"],
+"缺少草稿":["Sketch missing","스케치가 없습니다"],
+"请先填写 API Key。":["Enter an API key first.","먼저 API 키를 넣으세요."],
+"请先放一张草稿。":["Add a sketch first.","먼저 스케치를 넣으세요."],
+"网络请求失败，多半是跨域（CORS）被浏览器拦截。打开「高级：跨域代理」，填上老师给的代理地址后再试。":["The request failed, most likely blocked by the browser (CORS). Open “Advanced: CORS proxy”, enter the proxy address from your teacher and try again.","요청이 실패했습니다. 대부분 브라우저의 CORS 차단입니다. 「고급: CORS 프록시」에 선생님이 준 주소를 넣고 다시 시도하세요."],
+"这个 Key 的免费层没有出图额度。Google 目前只在 AI Studio 网页里免费出图，API 出图需要开通计费。":["This key's free tier has no image quota. Google gives free images only in the AI Studio website; image output through the API needs billing.","이 키의 무료 등급에는 이미지 할당량이 없습니다. Google은 AI Studio 웹에서만 무료로 이미지를 주며, API로 이미지를 받으려면 결제를 켜야 합니다."],
+"模型没有返回图片：":["The model returned no image: ","모델이 이미지를 돌려주지 않았습니다: "],
+"内容被安全审核拦下了，换个草稿或改一下提示词。":["Blocked by content moderation. Try another sketch or change the prompt.","콘텐츠 검토에 걸렸습니다. 다른 스케치를 쓰거나 프롬프트를 바꿔 보세요."],
+"等待超时。":["Timed out.","시간이 초과되었습니다."],
+"FLUX 的结果图不允许网页直接读取，没有代理时只能原样显示，不能裁边或叠图。链接会过期（FLUX 3 为 1 小时，FLUX 2 为 10 分钟），请尽快下载。":["FLUX result images cannot be read by web pages, so without a proxy they are shown as-is (no cropping or overlay). The link expires (1 hour for FLUX 3, 10 minutes for FLUX 2); download soon.","FLUX 결과 이미지는 웹페이지가 읽을 수 없어 프록시가 없으면 그대로만 보여 줍니다(자르기·겹쳐 보기 불가). 링크는 만료되니(FLUX 3은 1시간, FLUX 2는 10분) 빨리 내려받으세요."],
+"已清除这台电脑上保存的 Key。":["Saved key removed from this computer.","이 PC에 저장된 키를 지웠습니다."],
+"图片读不出来：":["Can't read image: ","이미지를 읽을 수 없습니다: "],
+"送出":["sent","전송"],
+"输出":["output","출력"],
+"Gemini 只支持固定比例，已就近对齐到":["Gemini only supports fixed ratios; snapped to","Gemini는 정해진 비율만 지원해 가장 가까운 비율로 맞춤:"],
+"历史":["History","기록"],
+"本次生成的结果会排在这里（刷新页面会清空）":["Results from this session appear here (cleared on reload)","이번 세션의 결과가 여기 쌓입니다(새로고침하면 사라짐)"],
+"公用电脑用完记得点「清除」。":["On a shared computer, press Clear when you're done.","공용 PC라면 다 쓴 뒤 「지우기」를 누르세요."],
+"火山方舟控制台开通 Seedream 后创建 API Key。新账号一般有体验额度，之后按张计费。":["Create an API key in the Volcengine Ark console after enabling Seedream. New accounts usually get trial credit, then it is billed per image.","Volcengine Ark 콘솔에서 Seedream을 켠 뒤 API 키를 만듭니다. 새 계정은 보통 체험 크레딧이 있고, 이후 장당 과금됩니다."],
+"在 Google AI Studio 免费拿 Key。注意：API 的免费层目前不含出图额度，免费 Key 可能报 429；网页版 AI Studio 才免费出图。":["Get a free key at Google AI Studio. Note: the API free tier currently has no image quota, so a free key may return 429; only the AI Studio website makes images for free.","Google AI Studio에서 무료 키를 받습니다. 주의: 현재 API 무료 등급에는 이미지 할당량이 없어 무료 키는 429가 날 수 있습니다. 무료 이미지는 AI Studio 웹에서만 됩니다."],
+"在 BFL 后台充值积分后创建 Key，按张计费。FLUX 3.1 最新，「快速」更省时；Klein 便宜快；FLUX.2 是旧版。":["Buy credits in the BFL dashboard and create a key; billed per image. FLUX 3.1 is the newest (Fast mode saves time); Klein is cheaper and faster; FLUX.2 is the old version.","BFL 대시보드에서 크레딧을 충전하고 키를 만듭니다. 장당 과금. FLUX 3.1이 최신이고(「빠르게」는 시간 절약), Klein은 싸고 빠르며, FLUX.2는 이전 버전입니다."],
+"干净数码线稿":["Clean digital ink","깔끔한 디지털 선화"],
+"日系动画线稿":["Anime cel line art","일본 애니 선화"],
+"漫画蘸水笔":["Manga pen inking","만화 펜 선화"],
+"美漫粗线":["Western comic inking","미국 만화 잉킹"],
+"铅笔速写":["Pencil line drawing","연필 선화"],
+"儿童绘本":["Picture-book outlines","그림책 선화"],
+"涂色本":["Coloring book","색칠 공부"],
+"只用补充要求":["Notes only","추가 요청만"],
+};
+let LANG="zh";
+const T=s=>{if(LANG==="zh")return s;const e=I18N[s];return e?(LANG==="en"?e[0]:e[1]):s};
+function translatePage(){
+  document.documentElement.lang=LANG==="zh"?"zh-CN":LANG;
+  document.querySelectorAll("[data-i]").forEach(el=>el.textContent=T(el.dataset.i));
+  document.querySelectorAll("[data-ip]").forEach(el=>el.placeholder=T(el.dataset.ip));
+  $("hist").dataset.empty=T("本次生成的结果会排在这里（刷新页面会清空）");
+}
+const $=id=>document.getElementById(id);
+
+/* ---------- providers ---------- */
+const GEM_R=["1:1","2:3","3:2","3:4","4:3","4:5","5:4","9:16","16:9","21:9"];
+const PROV={
+  seedream:{label:"即梦 Seedream",keyUrl:"https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
+    models:[["doubao-seedream-5-5-261028","Seedream 5.5 · 最新（推荐）"],["doubao-seedream-5-0-flash-260915","Seedream 5.0 Flash · 极速便宜，1K–2K"],["doubao-seedream-4-0-250828","Seedream 4.0 · 旧版，可到 4K"]],hint:"火山方舟控制台开通 Seedream 后创建 API Key。新账号一般有体验额度，之后按张计费。"},
+  gemini:{label:"Nano Banana",keyUrl:"https://aistudio.google.com/apikey",
+    models:[["gemini-2.5-flash-image","Nano Banana · 2.5 Flash，固定约 1K"],["gemini-3-pro-image-preview","Nano Banana Pro · 3 Pro，1K–4K"]],hint:"在 Google AI Studio 免费拿 Key。注意：API 的免费层目前不含出图额度，免费 Key 可能报 429；网页版 AI Studio 才免费出图。"},
+  flux:{label:"FLUX",keyUrl:"https://dashboard.bfl.ai/",
+    models:[["flux-3.1-image","FLUX 3.1 · 高质量（推荐）"],["flux-3.1-image:fast","FLUX 3.1 · 快速"],["flux-3-image","FLUX 3 · 上一代"],["flux-3-image-klein","FLUX 3 Klein · 开源权重，便宜快"],["flux-2-pro","FLUX.2 Pro · 旧版"]],hint:"在 BFL 后台充值积分后创建 Key，按张计费。FLUX 3.1 最新，「快速」更省时；Klein 便宜快；FLUX.2 是旧版。"},
+};
+const STYLES=[
+  ["ref","跟随人物参考画风","line art in the same drawing style as the character reference: the same face style, eye shape, head-to-body ratio, body shape and line quality"],
+  ["clean","干净数码线稿","clean digital ink line art with smooth, confident, even-weight lines"],
+  ["anime","日系动画线稿","Japanese anime cel-style line art with crisp, tapered lines and clean closed shapes"],
+  ["manga","漫画蘸水笔","manga pen inking with fine nib lines and expressive line weight"],
+  ["comic","美漫粗线","Western comic book inking with bold outer contours and varied line weight"],
+  ["pencil","铅笔速写","tidy pencil line drawing in dark graphite, construction lines removed"],
+  ["book","儿童绘本","children's picture-book line art with soft, rounded, slightly thick outlines"],
+  ["hand","手绘钢笔","hand-inked line art drawn with a real pen on paper: natural pen pressure, lines that swell and taper at the ends, slight hand wobble, a few overlapping strokes at joints, confident but not mechanically perfect"],
+  ["coloring","涂色本","coloring-book line art with thick, even, fully closed outlines and simplified details"],
+  ["none","只用补充要求",""],
+];
+/* What each model supports natively (vendors' API docs, 2026-12).
+   ratios: aspect ratios the model takes as-is; tiers: [id, label, megapixels]; send: "ar" = model gets
+   aspect_ratio + size tier and picks the pixels itself, "wh" = we send exact width × height. */
+const R_GEM=["1:1","2:3","3:2","3:4","4:3","4:5","5:4","9:16","16:9","21:9"];
+const R_FLUX3=["1:1","3:4","4:3","2:3","3:2","4:5","5:4","5:7","7:5","9:16","16:9","1:2","2:1","9:21","21:9"];   // BFL's 15 ratios; sent as exact width × height
+const R_SEED=["1:1","3:4","4:3","2:3","3:2","9:16","16:9","21:9"];
+const R_WH=["1:1","3:4","4:3","2:3","3:2","4:5","5:4","9:16","16:9","21:9"];
+const MP=1048576;
+function caps(prov,model){
+  const m=(model||"").toLowerCase();
+  if(prov==="seedream"){
+    if(/5-5/.test(m))return {send:"wh",ratios:R_SEED,tiers:[["1k","1K",1],["2k","2K",4],["3k","3K",7.9]],min:921600,max:8294400,note:"Seedream 5.5：任意宽高，总像素 92 万–829 万"};
+    if(/4-0/.test(m))return {send:"wh",ratios:R_SEED,tiers:[["1k","1K",1],["2k","2K",4],["4k","4K",16]],min:921600,max:16777216,note:"Seedream 4.0：任意宽高，总像素 92 万–1678 万"};
+    if(/flash/.test(m))return {send:"wh",ratios:R_SEED,tiers:[["1k","1K",1],["1.5k","1.5K",2.25],["2k","2K",4]],min:921600,max:4624220,note:"Seedream 5.0 Flash：任意宽高，总像素 92 万–462 万"};
+    return {send:"wh",ratios:R_SEED,tiers:[["1k","1K",1],["2k","2K",4]],min:921600,max:4624220,note:"Seedream 5.0：任意宽高，总像素 92 万–462 万"};
+  }
+  if(prov==="gemini"){
+    if(/pro|gemini-3/.test(m))return {send:"ar",ratios:R_GEM,tiers:[["1K","1K",1],["2K","2K",4],["4K","4K",16]],note:"Nano Banana Pro：10 种比例 × 1K / 2K / 4K，像素由模型决定"};
+    return {send:"ar",ratios:R_GEM,tiers:[["1K","1K",1]],note:"Nano Banana：10 种比例，固定约 1K，像素由模型决定"};
+  }
+  if(/^flux-2/.test(m))return {send:"wh",ratios:R_WH,tiers:[["1k","1K",1],["1.5k","1.5K",2],["2k","2K",4]],min:65536,max:4194304,note:"FLUX.2：任意宽高（16 的倍数），最多 4MP"};
+  // FLUX 3.x take exact width × height (overrides ratio/resolution), so the output is pixel-for-pixel the canvas we send
+  if(/^flux-3-image(:|$)/.test(m))return {send:"wh",ratios:R_FLUX3,tiers:[["1k","1K",1],["1.5k","1.5K",2],["2k","2K",4]],min:250000,max:4194304,note:"FLUX 3：15 种比例，按精确宽高出图；带参考图最多 4MP"};
+  if(/klein/.test(m))return {send:"wh",ratios:R_FLUX3,tiers:[["1k","1K",1],["1.5k","1.5K",2],["2k","2K",4],["4k","4K",16]],min:250000,max:16822272,note:"FLUX 3 Klein：15 种比例，按精确宽高出图，最多约 16MP"};
+  if(/3\.1/.test(m))return {send:"wh",ratios:R_FLUX3,tiers:[["1k","1K",1],["2k","2K",4],["4k","4K",16]],min:250000,max:16822272,note:"FLUX 3.1：15 种比例，按精确宽高出图，最多约 16MP"};
+  return {send:"wh",ratios:R_WH,tiers:[["1k","1K",1],["2k","2K",4]],min:0,max:4194304,note:"未知模型：按任意宽高、最多 4MP 处理"};
+}
+const curCaps=()=>caps(C.prov,$("model").value||PROV[C.prov].models[0][0]);
+/* keep the user's ratio / tier if the model has it, otherwise the nearest one it does have */
+function fitChoice(){
+  const cp=curCaps();
+  if(!cp.ratios.includes(C.ratio)){const r=rv(C.ratio||"3:4");C.ratio=cp.ratios.reduce((a,b)=>Math.abs(Math.log(rv(b)/r))<Math.abs(Math.log(rv(a)/r))?b:a)}
+  const want={"1k":1,"1.5k":2,"2k":4,"3k":7.9,"4k":16}[String(C.tierPref||"2k").toLowerCase()]||4;
+  C.tier=cp.tiers.reduce((x,y)=>Math.abs(Math.log(y[2]/want))<Math.abs(Math.log(x[2]/want))?y:x)[0];
+}
+function renderLongs(){
+  fitChoice();
+  const cp=curCaps(),sel=$("long");
+  sel.innerHTML=cp.tiers.map(x=>{const d=dims(C.ratio,x[2],cp);return `<option value="${x[0]}">${x[1]}  ·  ${cp.send==="ar"?"≈ ":""}${d.w}×${d.h}</option>`}).join("");
+  sel.value=C.tier;sel.disabled=cp.tiers.length<2;
+  $("longNote").textContent=T(cp.note);
+  renderRatios();
+}
+
+/* ---------- state + local storage (keys never leave this browser except to the chosen API) ---------- */
+const LS="07tools.lineart.v1";
+const C=Object.assign({prov:"seedream",keys:{},models:{},proxy:"",ratio:"3:4",tier:"2k",follow:"char",two:true,poseSrc:"sketch",clean:true,skStr:0.6,skBlur:6,post:{on:true,preset:"clean",color:"#111111",thick:0,wobble:0,press:0,grain:0},style:"ref",remember:true,lang:null,theme:null,page:"line",proxyMode:null,color:{}},
+  (()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}})());
+C.keys=C.keys||{};C.models=C.models||{};
+if(!/^\d+:\d+$/.test(C.ratio))C.ratio="3:4";   // older saves had "auto"
+if(!C.tierPref)C.tierPref="2k";if(C.skStr==null)C.skStr=0.6;if(C.follow!=="sketch")C.follow="char";if(C.two==null)C.two=true;if(C.skBlur==null)C.skBlur=6;C.post=Object.assign({on:true,preset:"clean",color:"#111111",thick:0,wobble:0,press:0,grain:0},C.post||{});delete C.long;delete C.crop;
+C.color=Object.assign({align:true,range:"bg",flatP:true,lock:true,flat:true,gap:2,view:"mix",blk:true},C.color||{});
+if(C.page!=="color")C.page="line";
+if(!C.proxyMode)C.proxyMode=C.proxy&&!/proxy\.07s\.link|222\.96\.27\.161/.test(C.proxy)?"custom":"auto";   // older saves: another typed address = custom
+function save(){
+  const c=Object.assign({},C);
+  if(!C.remember)c.keys={};
+  try{localStorage.setItem(LS,JSON.stringify(c))}catch(e){}
+}
+const S={places:{line:{mode:"contain",zoom:1,ox:0,oy:0},color:{mode:"contain",zoom:1,ox:0,oy:0}},sketch:null,refs:[],style:null,
+  line:null,cstyle:[],blocks:null,results:[],cur:-1,busy:false,promptManual:false};
+S.place=S.places[C.page];
+const isColor=()=>C.page==="color";
+const srcItem=()=>isColor()?S.line:S.sketch;                       // the image placed on the output canvas
+const LIST_SLOTS={refs:3,cstyle:2};                                  // slots holding several images (max)
+const freeItem=it=>{if(it&&!it.keep)URL.revokeObjectURL(it.url)};
+
+/* ---------- images ---------- */
+function loadFile(f){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>res({img:im,url,w:im.naturalWidth,h:im.naturalHeight,name:f.name||"paste.png"});
+    im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error(T("图片读不出来：")+(f.name||"")))};
+    im.src=url;
+  });
+}
+/* draw an image scaled so its long side <= max, onto white, return data URL */
+function encodeImg(it,max,type="image/jpeg"){
+  const s=Math.min(1,max/Math.max(it.w,it.h)),w=Math.max(1,Math.round(it.w*s)),h=Math.max(1,Math.round(it.h*s));
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.imageSmoothingQuality="high";g.drawImage(it.img,0,0,w,h);
+  return cv.toDataURL(type,0.92);
+}
+function setItem(slot,it){
+  if(LIST_SLOTS[slot]){if(S[slot].length<LIST_SLOTS[slot])S[slot].push(it);return}
+  freeItem(S[slot]);S[slot]=it;
+  if(slot==="sketch"||slot==="line"){const P=S.places[slot==="line"?"color":"line"];P.ox=P.oy=0;P.zoom=1;syncPlaceUI()}
+  if(slot==="line")pickRatioFor(it);
+}
+/* colour page: the line art decides the frame, so pick the supported ratio closest to it */
+function pickRatioFor(it){
+  const r=it.w/it.h,best=curCaps().ratios.reduce((a,b)=>Math.abs(Math.log(rv(b)/r))<Math.abs(Math.log(rv(a)/r))?b:a);
+  if(best!==C.ratio){C.ratio=best;save();renderLongs()}
+}
+async function addFiles(slot,files){
+  for(const f of files){
+    if(!f.type.startsWith("image/"))continue;
+    try{
+      const it=await loadFile(f);
+      setItem(slot,it);
+    }catch(e){showErr(e.message)}
+  }
+  renderSlots();renderRatios();refresh();
+}
+function renderSlots(){
+  document.querySelectorAll(".slot").forEach(el=>{
+    const slot=el.dataset.slot,tray=el.querySelector(".tray");tray.innerHTML="";
+    const items=LIST_SLOTS[slot]?S[slot]:(S[slot]?[S[slot]]:[]);
+    items.forEach((it,i)=>{
+      const d=document.createElement("div");d.className="th";
+      d.innerHTML=`<img alt=""><span>${it.w}×${it.h}</span><button aria-label="remove">×</button>`;
+      d.querySelector("img").src=it.url;
+      d.querySelector("button").onclick=()=>{
+        freeItem(it);
+        if(LIST_SLOTS[slot])S[slot].splice(i,1);else S[slot]=null;
+        renderSlots();renderRatios();refresh();
+      };
+      tray.appendChild(d);
+    });
+    const max=LIST_SLOTS[slot]||1;
+    if(items.length<max){
+      const b=document.createElement("button");b.className="add";b.textContent="+";b.setAttribute("aria-label","add");
+      b.onclick=()=>pick(slot);tray.appendChild(b);
+    }
+  });
+}
+let pickSlot="sketch";
+function pick(slot){pickSlot=slot;const f=$("file");f.multiple=!!LIST_SLOTS[slot];f.value="";f.click()}
+const dropSlot=()=>isColor()?(S.line?"cstyle":"line"):(S.sketch?"refs":"sketch");
+$("file").onchange=e=>addFiles(pickSlot,[...e.target.files]);
+document.querySelectorAll(".slot").forEach(el=>{
+  el.addEventListener("dragover",e=>{e.preventDefault();el.classList.add("over")});
+  el.addEventListener("dragleave",()=>el.classList.remove("over"));
+  el.addEventListener("drop",e=>{e.preventDefault();el.classList.remove("over");addFiles(el.dataset.slot,[...e.dataTransfer.files])});
+});
+document.addEventListener("dragover",e=>e.preventDefault());
+document.addEventListener("drop",e=>{e.preventDefault();if(!e.target.closest(".slot"))addFiles(dropSlot(),[...e.dataTransfer.files])});
+document.addEventListener("paste",e=>{
+  if(e.target.closest("input,textarea"))return;
+  const fs=[...(e.clipboardData?.items||[])].filter(i=>i.kind==="file").map(i=>i.getAsFile()).filter(Boolean);
+  if(fs.length)addFiles(dropSlot(),fs);
+});
+
+/* ---------- size: pick output W×H from ratio, never stretch the sketch ---------- */
+const rv=s=>{const[a,b]=s.split(":").map(Number);return a/b};
+const r16=v=>Math.max(256,Math.round(v/16)*16);
+/* exact ratio a:b with both sides multiples of 16: w = a·16n, h = b·16n */
+function dims(ratio,mp,cp){
+  const [a,b]=ratio.split(":").map(Number);
+  let n=Math.max(1,Math.round(Math.sqrt(mp*MP/(a*b))/16));
+  const px=k=>a*b*256*k*k;
+  if(cp.max)while(n>1&&px(n)>cp.max)n--;
+  if(cp.min)while(px(n)<cp.min)n++;
+  return {w:a*16*n,h:b*16*n};
+}
+/* Ratio-only models do not return the exact ratio (Nano Banana 4:3 = 1184×864 = 1.370). The image we send must have the
+   SAME ratio as what comes back, or the model re-fits it and everything shifts. Nano Banana: Google's size table.
+   Others (FLUX 3.x): the size each model/ratio/tier really returned is remembered after the first run. */
+const GEM_1K={"1:1":[1024,1024],"2:3":[832,1248],"3:2":[1248,832],"3:4":[864,1184],"4:3":[1184,864],"4:5":[896,1152],"5:4":[1152,896],"9:16":[768,1344],"16:9":[1344,768],"21:9":[1536,672]};
+const GEM_2K={"1:1":[2048,2048],"2:3":[1696,2528],"3:2":[2528,1696],"3:4":[1792,2400],"4:3":[2400,1792],"4:5":[1856,2304],"5:4":[2304,1856],"9:16":[1536,2752],"16:9":[2752,1536],"21:9":[3168,1344]};
+const sizeKey=tier=>[C.prov,($("model").value||"").split(":")[0],C.ratio,String(tier).toLowerCase()].join("|");
+function realSize(tier){
+  const seen=C.real&&C.real[sizeKey(tier)];if(seen)return seen;
+  if(C.prov!=="gemini")return null;
+  const tb=String(tier).toUpperCase();
+  if(tb==="1K")return GEM_1K[C.ratio]||null;
+  if(tb==="2K")return GEM_2K[C.ratio]||null;
+  if(tb==="4K"){const a=GEM_2K[C.ratio];return a?[a[0]*2,a[1]*2]:null}
+  return null;
+}
+function learnSize(t,w,h){
+  if(t.send!=="ar"||!w||!h)return;
+  C.real=C.real||{};const k=sizeKey(t.tier),old=C.real[k];
+  if(!old||old[0]!==w||old[1]!==h){C.real[k]=[w,h];save();
+    if(Math.abs(w/h-t.w/t.h)>0.002)setTimeout(()=>showErr(T("这个模型这次实际出图是 ")+w+"×"+h+T("，和送出的画布比例不完全一样。已记住这个尺寸，下一次会按它排画布，就不会偏了。")),50)}
+}
+/* output = the model's own ratio and size; the sketch is fitted (never stretched) onto a canvas of that ratio */
+function target(){
+  const cp=curCaps(),sk=srcItem();
+  const tier=cp.tiers.find(x=>x[0]===C.tier)||cp.tiers[0];
+  let {w,h}=dims(C.ratio,tier[2],cp);
+  const real=cp.send==="ar"?realSize(tier[0]):null;      // ratio-only models: lay the canvas out at the size they really return
+  if(real){w=real[0];h=real[1]}
+  let cx=0,cy=0,cw=w,ch=h;
+  if(sk){
+    // contain = whole sketch, white margin; cover = fill the frame, the rest is cropped. zoom on top; ox/oy = offset as a fraction of the frame
+    const P=S.place,base=P.mode==="cover"?Math.max(w/sk.w,h/sk.h):Math.min(w/sk.w,h/sk.h),sc=base*P.zoom;
+    cw=Math.round(sk.w*sc);ch=Math.round(sk.h*sc);
+    const lim=(size,full)=>size>=full?[full-size,0]:[0,full-size];
+    const [x0,x1]=lim(cw,w),[y0,y1]=lim(ch,h);
+    cx=Math.round(Math.min(x1,Math.max(x0,(w-cw)/2+P.ox*w)));
+    cy=Math.round(Math.min(y1,Math.max(y0,(h-ch)/2+P.oy*h)));
+    P.ox=(cx-(w-cw)/2)/w;P.oy=(cy-(h-ch)/2)/h;           // store the clamped offset
+  }
+  const pad=!!sk&&(cx>0||cy>0||cx+cw<w||cy+ch<h),crop=!!sk&&(cx<0||cy<0||cx+cw>w||cy+ch>h);
+  return {w,h,ratioStr:C.ratio,tier:tier[0],send:cp.send,real:!!real,cx,cy,cw,ch,pad,crop};
+}
+function simplify(w,h){
+  const g=(a,b)=>b?g(b,a%b):a;const d=g(w,h);const a=w/d,b=h/d;
+  if(a<=21&&b<=21)return a+":"+b;
+  const near=[...GEM_R,"5:7","7:5","2:1","1:2"].find(s=>Math.abs(rv(s)/(w/h)-1)<0.012);
+  return near?"≈"+near:(w>=h?(w/h).toFixed(2)+":1":"1:"+(h/w).toFixed(2));
+}
+/* grey-scale, push the paper to white, fade coloured guide marks (red arrows, blush) so the model reads only the pose */
+function cleanSketch(it){
+  const max=2048,s=Math.min(1,max/Math.max(it.w,it.h)),w=Math.round(it.w*s),h=Math.round(it.h*s);
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  const g=cv.getContext("2d",{willReadFrequently:true});g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(it.img,0,0,w,h);
+  const im=g.getImageData(0,0,w,h),d=im.data,hist=new Uint32Array(256),L=new Uint8ClampedArray(w*h),SAT=new Float32Array(w*h);
+  for(let i=0,p=0;i<d.length;i+=4,p++){
+    const r=d[i],gg=d[i+1],b=d[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);
+    const l=Math.round(.299*r+.587*gg+.114*b);L[p]=l;SAT[p]=mx?(mx-mn)/mx:0;hist[l]++;
+  }
+  let acc=0,bg=255;const lim=w*h*0.6;                      // paper = the brightness most pixels reach
+  for(let v=0;v<256;v++){acc+=hist[v];if(acc>=lim){bg=Math.max(v,60);break}}
+  for(let i=0,p=0;i<d.length;i+=4,p++){
+    let v=Math.min(255,L[p]*255/bg);
+    v=v+(255-v)*Math.min(1,SAT[p]*1.6)*Math.min(1,Math.max(0,(L[p]-70)/90));   // light coloured marks fade; dark lines stay even under a tint
+    v=v>235?255:v;
+    d[i]=d[i+1]=d[i+2]=v;
+  }
+  g.putImageData(im,0,0);return cv;
+}
+const sketchBase=()=>C.clean?(S.sketch.clean||(S.sketch.clean=cleanSketch(S.sketch))):S.sketch.img;
+/* strength < 100 %: blend the sketch towards white so the model treats it as a faint guide, not lines to keep */
+function sketchSrc(){
+  if(!S.sketch)return null;
+  const k=C.skStr,bl=C.skBlur||0,key=(C.clean?"c":"r")+k+"b"+bl;
+  if(k>=1&&!bl)return sketchBase();
+  if(S.sketch.fadeKey===key)return S.sketch.fade;
+  const b=sketchBase(),w=b.naturalWidth||b.width,h=b.naturalHeight||b.height;
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.globalAlpha=k;
+  if(bl)g.filter=`blur(${(bl*Math.max(w,h)/1024).toFixed(1)}px)`;   // blur radius relative to a 1024 px long side
+  g.drawImage(b,0,0,w,h);g.filter="none";
+  S.sketch.fade=cv;S.sketch.fadeKey=key;return cv;
+}
+/* ---------- pose skeleton: standard OpenPose (COCO 18 points, coloured limbs on black) ----------
+   joints in frame fractions; r_/l_ are the figure's own right/left */
+const JOINTS=["nose","neck","r_shoulder","r_elbow","r_wrist","l_shoulder","l_elbow","l_wrist","r_hip","r_knee","r_ankle","l_hip","l_knee","l_ankle","r_eye","l_eye","r_ear","l_ear"];
+const OP_LIMBS=[[2,3],[2,6],[3,4],[4,5],[6,7],[7,8],[2,9],[9,10],[10,11],[2,12],[12,13],[13,14],[2,1],[1,15],[15,17],[1,16],[16,18]];
+const OP_COL=[[255,0,0],[255,85,0],[255,170,0],[255,255,0],[170,255,0],[85,255,0],[0,255,0],[0,255,85],[0,255,170],[0,255,255],[0,170,255],[0,85,255],[0,0,255],[85,0,255],[170,0,255],[255,0,255],[255,0,170],[255,0,85]];
+const SKEL0={nose:[.5,.2],r_eye:[.485,.185],l_eye:[.515,.185],r_ear:[.465,.195],l_ear:[.535,.195],neck:[.5,.29],
+  r_shoulder:[.42,.31],r_elbow:[.39,.44],r_wrist:[.37,.56],l_shoulder:[.58,.31],l_elbow:[.61,.44],l_wrist:[.63,.56],
+  r_hip:[.45,.56],r_knee:[.45,.72],r_ankle:[.45,.88],l_hip:[.55,.56],l_knee:[.55,.72],l_ankle:[.55,.88]};
+const skelOn=()=>!isColor()&&(C.poseSrc==="skel"||C.poseSrc==="text");   // skeleton shown and editable
+const sendSkel=()=>!isColor()&&C.poseSrc==="skel";
+const textPose=()=>!isColor()&&C.poseSrc==="text";
+/* drag hierarchy: moving a joint carries everything below it (neck = whole figure); Shift = this joint only */
+const SK_KIDS={neck:["nose","r_shoulder","l_shoulder","r_hip","l_hip"],nose:["r_eye","l_eye"],r_eye:["r_ear"],l_eye:["l_ear"],
+  r_shoulder:["r_elbow"],r_elbow:["r_wrist"],l_shoulder:["l_elbow"],l_elbow:["l_wrist"],r_hip:["r_knee"],r_knee:["r_ankle"],l_hip:["l_knee"],l_knee:["l_ankle"]};
+const skDesc=n=>(SK_KIDS[n]||[]).flatMap(k=>[k,...skDesc(k)]);
+function skelPts(){if(!S.skel||!S.skel.r_eye)S.skel=JSON.parse(JSON.stringify(SKEL0));return S.skel}
+function drawSkel(g,W,H,handles,hs){
+  const J=skelPts(),P=i=>{const p=J[JOINTS[i-1]];return [p[0]*W,p[1]*H]};
+  const sw=Math.max(2,4*Math.max(W,H)/512);                    // OpenPose stick width at 512 px, scaled
+  g.save();g.lineCap="round";
+  OP_LIMBS.forEach(([a,b],i)=>{const p=P(a),q=P(b),c=OP_COL[i];g.strokeStyle=`rgba(${c},0.6)`;g.lineWidth=sw*2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()});
+  JOINTS.forEach((n,i)=>{const p=P(i+1),c=OP_COL[i];g.fillStyle=`rgb(${c})`;g.beginPath();g.arc(p[0],p[1],sw,0,7);g.fill()});
+  if(handles)JOINTS.forEach((n,i)=>{const p=P(i+1);g.strokeStyle="#fff";g.lineWidth=1.5*hs;g.beginPath();g.arc(p[0],p[1],Math.max(sw+2*hs,5*hs),0,7);g.stroke()});
+  g.restore();
+}
+function buildSketchCanvas(t,scale=1){
+  const W=Math.round(t.w*scale),H=Math.round(t.h*scale);
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);
+  const im=srcDraw();
+  if(im){g.imageSmoothingQuality="high";g.drawImage(im,t.cx*scale,t.cy*scale,t.cw*scale,t.ch*scale)}
+  return cv;
+}
+const srcDraw=()=>isColor()?(S.line&&S.line.img):(S.sketch&&sketchSrc());
+/* colour blocks are painted over the line art, so they get exactly the line art's place on the canvas */
+function buildBlocksCanvas(t,scale=1){
+  const W=Math.round(t.w*scale),H=Math.round(t.h*scale);
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);
+  if(S.blocks){g.imageSmoothingQuality="high";g.drawImage(S.blocks.img,t.cx*scale,t.cy*scale,t.cw*scale,t.ch*scale)}
+  return cv;
+}
+function buildCanvas(t,scale=1){
+  if(!sendSkel())return buildSketchCanvas(t,scale);
+  const W=Math.round(t.w*scale),H=Math.round(t.h*scale);
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const g=cv.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,W,H);drawSkel(g,W,H,false);
+  return cv;
+}
+function drawPreview(){
+  const cv=$("srcCv"),t=target();
+  const show=!!srcItem()||skelOn();
+  $("srcEmpty").hidden=$("srcEmptyC").hidden=show;cv.hidden=!show;
+  $("frameMeta").textContent=show?`${t.w}×${t.h}  ·  ${t.ratioStr}`:"";
+  if(!show)return;
+  const st=$("srcStage"),maxW=Math.max(100,st.clientWidth-36),maxH=Math.max(100,st.clientHeight-36);
+  const s=Math.min(maxW/t.w,maxH/t.h,1),dpr=devicePixelRatio||1;
+  cv.width=Math.round(t.w*s*dpr);cv.height=Math.round(t.h*s*dpr);
+  cv.style.width=Math.round(t.w*s)+"px";cv.style.height=Math.round(t.h*s)+"px";
+  const g=cv.getContext("2d"),k=s*dpr;
+  const pad=t.pad;
+  S.view=s;                                                              // css px per output px, for dragging
+  g.fillStyle=pad?"#eef2fd":"#fff";g.fillRect(0,0,cv.width,cv.height);   // tinted = white margin added
+  g.fillStyle="#fff";g.fillRect(t.cx*k,t.cy*k,t.cw*k,t.ch*k);
+  const im=srcDraw();g.imageSmoothingQuality="high";
+  if(isColor()&&S.blocks&&C.color.blk){g.globalAlpha=.55;g.drawImage(S.blocks.img,t.cx*k,t.cy*k,t.cw*k,t.ch*k);g.globalAlpha=1;g.globalCompositeOperation="multiply"}
+  if(im)g.drawImage(im,t.cx*k,t.cy*k,t.cw*k,t.ch*k);
+  g.globalCompositeOperation="source-over";
+  if(skelOn()){g.fillStyle=S.sketch?"rgba(0,0,0,.72)":"#000";g.fillRect(0,0,cv.width,cv.height);drawSkel(g,cv.width,cv.height,true,dpr)}
+  if(pad&&!skelOn()){
+    g.strokeStyle="#1747e0";g.setLineDash([6*dpr,4*dpr]);g.lineWidth=1.2*dpr;
+    g.strokeRect(t.cx*k+.5,t.cy*k+.5,t.cw*k-1,t.ch*k-1);
+  }
+}
+
+function syncPlaceUI(){
+  document.querySelectorAll("#fitMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===S.place.mode));
+  const z=Math.round(S.place.zoom*100);$("zoom").value=z;if(document.activeElement!==$("zoomN"))$("zoomN").value=z;
+}
+$("fitMode").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.place.mode=b.dataset.m;S.place.ox=S.place.oy=0;S.place.zoom=1;syncPlaceUI();refresh()};
+$("zoom").oninput=e=>{S.place.zoom=e.target.value/100;syncPlaceUI();refresh()};
+/* typed zoom: 10–400 %, applied while typing; arrow keys ±1 (Shift ±10) */
+const setZoomN=v=>{if(!isFinite(v)||v<=0)return;S.place.zoom=Math.min(400,Math.max(10,v))/100;syncPlaceUI();refresh()};
+$("zoomN").addEventListener("input",e=>setZoomN(parseFloat(e.target.value)));
+$("zoomN").addEventListener("change",e=>{setZoomN(parseFloat(e.target.value));e.target.value=Math.round(S.place.zoom*100)});
+$("zoomN").addEventListener("keydown",e=>{if(e.shiftKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();setZoomN(Math.round(S.place.zoom*100)+(e.key==="ArrowUp"?10:-10));e.target.value=Math.round(S.place.zoom*100)}});
+$("center").onclick=()=>{S.place.ox=S.place.oy=0;refresh()};
+function syncPoseUI(){
+  document.querySelectorAll("#poseSrc button").forEach(b=>b.classList.toggle("on",b.dataset.s===C.poseSrc));
+  $("skAuto").hidden=$("skReset").hidden=!skelOn();$("skAuto").disabled=!S.sketch||S.detecting;
+  $("skFit").hidden=!skelOn()||!S.refs.length;$("skFit").disabled=S.detecting;
+}
+$("poseSrc").onclick=e=>{const b=e.target.closest("button");if(!b)return;C.poseSrc=b.dataset.s;save();
+  if(skelOn()&&S.sketch&&!S.skelFrom)detectPose();refresh()};
+$("poseTxt").addEventListener("input",()=>{S.poseTxtManual=true;$("poseTxtReset").hidden=false;syncPrompt()});
+$("poseTxtReset").onclick=()=>{S.poseTxtManual=false;refresh()};
+$("skReset").onclick=()=>{S.skel=null;S.skelFrom=null;refresh()};
+$("skAuto").onclick=()=>detectPose();
+$("skFit").onclick=()=>fitToRef();
+/* ask a vision model (Gemini, free tier is enough) where the joints are; returns {joint:[x,y]} as fractions of the image */
+async function geminiJoints(dataUrl,what){
+  const key=gemKey();
+  if(!key)throw new Error(T("识别火柴人要用 Gemini Key（免费的就行）：在「1 · 选择接口」里点 Nano Banana 填一次 Key，再切回来。也可以直接拖关节点。"));
+  const ask=what+" Estimate where its body joints are. Return only JSON with these keys: "+JOINTS.join(", ")+". nose, eyes and ears = where they are or would be, showing which way the head turns. neck = between the shoulders. "+
+    "r_ and l_ mean the FIGURE's own right and left (a figure facing the viewer has its right side on the image's left). Each value is [y, x] normalised to 0-1000. Guess hidden or missing joints.";
+  let txt=null,last="";
+  for(const m of ["gemini-flash-latest","gemini-2.5-flash"]){
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({contents:[{parts:[{inlineData:{mimeType:"image/jpeg",data:dataUrl.split(",")[1]}},{text:ask}]}],generationConfig:{responseMimeType:"application/json",temperature:0}})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok){txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");break}
+    last=r.status+" "+(j.error?.message||"");if(r.status!==404)break;
+  }
+  if(txt==null)throw new Error("Gemini: "+last);
+  const o=JSON.parse(txt.replace(/^```(json)?|```$/g,"").trim()),out={};
+  JOINTS.forEach(k=>{const v=o[k];if(Array.isArray(v)&&v.length>=2&&isFinite(v[0])&&isFinite(v[1]))out[k]=[Math.min(1,Math.max(0,v[1]/1000)),Math.min(1,Math.max(0,v[0]/1000))]});
+  if(Object.keys(out).length<8)throw new Error(T("没认出人形，请手动拖关节点。"));
+  return out;
+}
+/* open-source pose detection in the browser (MediaPipe Pose Landmarker, Apache-2.0); no key, loaded once from the CDN */
+const MP_VER="0.10.14";let mpLm=null;
+async function mpLoad(){
+  if(mpLm)return mpLm;
+  const v=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`);
+  const fs=await v.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`);
+  mpLm=await v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",delegate:"CPU"},runningMode:"IMAGE",numPoses:3});
+  return mpLm;
+}
+/* MediaPipe's 33 landmarks → OpenPose 18; with several figures (a character sheet) take the one facing the viewer most */
+async function mpJoints(cv){
+  const lm=await mpLoad(),res=lm.detect(cv),all=res.landmarks||[];
+  if(!all.length)return null;
+  const M={nose:0,l_eye:2,r_eye:5,l_ear:7,r_ear:8,l_shoulder:11,r_shoulder:12,l_elbow:13,r_elbow:14,l_wrist:15,r_wrist:16,l_hip:23,r_hip:24,l_knee:25,r_knee:26,l_ankle:27,r_ankle:28};
+  const L=all.reduce((b,a)=>(a[11].x-a[12].x)>(b[11].x-b[12].x)?a:b);
+  const o={};for(const k in M){const p=L[M[k]];o[k]=[Math.min(1,Math.max(0,p.x)),Math.min(1,Math.max(0,p.y))]}
+  o.neck=[(o.l_shoulder[0]+o.r_shoulder[0])/2,(o.l_shoulder[1]+o.r_shoulder[1])/2];
+  return o;
+}
+const gemKey=()=>(C.prov==="gemini"?$("key").value.trim():"")||C.keys.gemini||"";
+async function findJoints(cv,what){
+  let o=null,why="";
+  try{o=await mpJoints(cv)}catch(e){why=e.message||String(e)}
+  if(o)return o;
+  if(gemKey())return geminiJoints(cv.toDataURL("image/jpeg",0.9),what);
+  throw new Error((why?T("识别模型没加载成功（要联网）：")+why:T("没认出人形，请手动拖关节点。"))+" "+T("有 Gemini Key（免费的就行）时会改用 Gemini 再认一次，它对草稿和 Q 版更准。"));
+}
+async function busyDo(msg,f){
+  if(S.detecting)return;S.detecting=true;syncPoseUI();setStatus(msg);showErr("");
+  try{await f()}catch(e){showErr(e.message||String(e));setStatus(T("失败"),true)}
+  finally{S.detecting=false;refresh()}
+}
+function detectPose(){
+  if(!S.sketch)return;
+  return busyDo(T("识别火柴人…"),async()=>{
+    const t=target(),sc=Math.min(1,1024/Math.max(t.w,t.h));
+    const o=await findJoints(buildSketchCanvas(t,sc),
+      "This image contains one human figure drawn roughly: it may be a stick figure, a blank mannequin or a sketch, possibly a chibi with a big head, and it may have drawing mistakes.");
+    Object.assign(skelPts(),o);S.skelFrom=S.sketch;
+    if(S.refs.length&&C.fitRef!==false)await fitToRef(true);
+    setStatus(T("已识别，拖动关节点可以修正。"));
+  });
+}
+/* keep the sketch's joint angles, take bone lengths from the character reference (its front view) */
+const BONES=[["hip","neck"],["neck","nose"],["nose","r_eye"],["nose","l_eye"],["r_eye","r_ear"],["l_eye","l_ear"],["neck","r_shoulder"],["neck","l_shoulder"],["r_shoulder","r_elbow"],["r_elbow","r_wrist"],["l_shoulder","l_elbow"],["l_elbow","l_wrist"],
+  ["hip","r_hip"],["hip","l_hip"],["r_hip","r_knee"],["r_knee","r_ankle"],["l_hip","l_knee"],["l_knee","l_ankle"]];
+function retarget(J,R,W,H,rw,rh){
+  const px=(o,w,h)=>{const q={};for(const k in o)q[k]=[o[k][0]*w,o[k][1]*h];q.hip=[(q.r_hip[0]+q.l_hip[0])/2,(q.r_hip[1]+q.l_hip[1])/2];return q};
+  const a=px(J,W,H),b=px(R,rw,rh),len=(q,u,v)=>Math.hypot(q[v][0]-q[u][0],q[v][1]-q[u][1]);
+  const sum=q=>BONES.reduce((s,[u,v])=>s+len(q,u,v),0),k=sum(a)/Math.max(1e-6,sum(b));   // same overall size as the sketch figure
+  const n={hip:a.hip};
+  BONES.forEach(([u,v])=>{const d=len(a,u,v)||1,L=len(b,u,v)*k;n[v]=[n[u][0]+(a[v][0]-a[u][0])/d*L,n[u][1]+(a[v][1]-a[u][1])/d*L]});
+  const ys=Object.values(n).map(p=>p[1]),dy=Math.max(...JOINTS.map(j=>a[j][1]))-Math.max(...JOINTS.map(j=>n[j][1]));  // feet stay on the same line
+  JOINTS.forEach(j=>{J[j]=[Math.min(1,Math.max(0,n[j][0]/W)),Math.min(1,Math.max(0,(n[j][1]+dy)/H))]});
+}
+async function fitToRef(inner){
+  const run=async()=>{
+    const r=S.refs[0];
+    if(!r.joints){const c=document.createElement("canvas"),im=new Image();im.src=encodeImg(r,1024);await im.decode();c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);
+      r.joints=await findJoints(c,"This is a character design image. If it shows several views of the same character, use only the FRONT view (facing the viewer).")}
+    const t=target();retarget(skelPts(),r.joints,t.w,t.h,r.w,r.h);
+    setStatus(T("已按人物参考的比例调整火柴人。"));
+  };
+  return inner?run():busyDo(T("读取人物参考比例…"),run);
+}
+(()=>{
+  const cv=$("srcCv");let d=null;
+  const hit=e=>{
+    if(!skelOn())return null;const r=cv.getBoundingClientRect(),J=skelPts();let best=null,bd=14;
+    JOINTS.forEach(n=>{const dd=Math.hypot(J[n][0]*r.width-(e.clientX-r.left),J[n][1]*r.height-(e.clientY-r.top));if(dd<bd){bd=dd;best=n}});
+    return best;
+  };
+  cv.addEventListener("pointerdown",e=>{
+    const j=hit(e);
+    if(!j&&!S.sketch)return;
+    d={x:e.clientX,y:e.clientY,j};cv.setPointerCapture(e.pointerId);cv.classList.add("drag");
+  });
+  cv.addEventListener("pointermove",e=>{
+    if(!d){cv.classList.toggle("joint",!!hit(e));return}
+    if(d.j){const r=cv.getBoundingClientRect(),J=skelPts();
+      const dx=(e.clientX-d.x)/r.width,dy=(e.clientY-d.y)/r.height;d.x=e.clientX;d.y=e.clientY;
+      [d.j,...(e.shiftKey?[]:skDesc(d.j))].forEach(n=>{J[n]=[J[n][0]+dx,J[n][1]+dy]});
+      drawPreview();return}
+    const t=target(),k=S.view||1;
+    S.place.ox+=(e.clientX-d.x)/k/t.w;S.place.oy+=(e.clientY-d.y)/k/t.h;d={x:e.clientX,y:e.clientY};refresh();
+  });
+  const up=()=>{if(d&&d.j)refresh();d=null;cv.classList.remove("drag")};
+  cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+  cv.addEventListener("wheel",e=>{if(!S.sketch)return;e.preventDefault();S.place.zoom=Math.min(3,Math.max(1,S.place.zoom*(e.deltaY<0?1.06:1/1.06)));syncPlaceUI();refresh()},{passive:false});
+})();
+
+/* ---------- prompt ---------- */
+const charFirstOn=()=>S.refs.length>0&&(skelOn()||C.follow==="char");
+/* ---------- pose → words (for "text only": the model sees only the character reference) ---------- */
+function describePose(){
+  const t=target(),J=skelPts(),P={};for(const k in J)P[k]=[J[k][0]*t.w,J[k][1]*t.h];
+  const mid=(a,b)=>[(P[a][0]+P[b][0])/2,(P[a][1]+P[b][1])/2],hip=mid("r_hip","l_hip"),nk=P.neck;
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),ang=(a,b,c)=>{const u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]];return Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)||1))))*180/Math.PI};
+  const torso=dist(nk,hip)||1,L=[];
+  // which way the body and head face (r_/l_ are the figure's own sides)
+  const sw=P.l_shoulder[0]-P.r_shoulder[0];
+  let face=sw>torso*.35?"facing the viewer":sw<-torso*.35?"with the back to the viewer":(P.nose[0]<nk[0]?"in side view, facing image-left":"in side view, facing image-right");
+  if(Math.abs(sw)>torso*.15&&Math.abs(sw)<=torso*.35)face=(sw>0?"in three-quarter view, facing the viewer":"in three-quarter back view")+", turned towards image-"+(P.nose[0]<nk[0]?"left":"right");
+  L.push("Body "+face+".");
+  const em=mid("r_ear","l_ear"),hd=P.nose[0]-em[0];
+  if(Math.abs(hd)>dist(P.r_ear,P.l_ear)*.25+torso*.03)L.push("Head turned towards image-"+(hd<0?"left":"right")+".");
+  const lean=Math.atan2(nk[0]-hip[0],hip[1]-nk[1])*180/Math.PI;
+  if(Math.abs(lean)>10)L.push(`Upper body leaning ${Math.abs(lean)>25?"strongly ":""}towards image-${lean<0?"left":"right"}.`);
+  const side=k=>"image-"+(P[k+"_shoulder"][0]<P[(k==="r"?"l":"r")+"_shoulder"][0]?"left":"right");
+  const arm=k=>{
+    const sh=P[k+"_shoulder"],el=P[k+"_elbow"],wr=P[k+"_wrist"],who=`The arm on the ${side(k)} side (the character's ${k==="r"?"right":"left"} arm)`;
+    let h=wr[1]<P.nose[1]?"raised above the head":wr[1]<sh[1]-torso*.05?"raised above shoulder height":wr[1]<sh[1]+torso*.3?"held out at about shoulder height":wr[1]<hip[1]?"held at chest-to-waist height":"hanging down";
+    const out=Math.abs(wr[0]-nk[0])>torso*.8?", reaching far out to the "+(wr[0]<nk[0]?"image-left":"image-right"):"";
+    const bend=ang(sh,el,wr),b=bend<100?", elbow sharply bent":bend<150?", elbow slightly bent":", straight";
+    return `${who} is ${h}${out}${b}.`;
+  };
+  L.push(arm("r"),arm("l"));
+  const leg=k=>{
+    const hp=P[k+"_hip"],kn=P[k+"_knee"],an=P[k+"_ankle"],o=P[(k==="r"?"l":"r")+"_ankle"],who=`The leg on the ${side(k)} side`;
+    const bend=ang(hp,kn,an),lift=o[1]-an[1]>torso*.25?", foot lifted off the ground":"";
+    const dir=Math.abs(an[0]-hp[0])>torso*.45?", stepping out towards "+(an[0]<hp[0]?"image-left":"image-right"):"";
+    return `${who} is ${bend<100?"strongly bent":bend<155?"bent at the knee":"straight"}${dir}${lift}.`;
+  };
+  L.push(leg("r"),leg("l"));
+  const xs=Object.values(P).map(p=>p[0]),ys=Object.values(P).map(p=>p[1]);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2/t.w,hgt=(Math.max(...ys)-Math.min(...ys))/t.h;
+  L.push(`Place the figure ${cx<.38?"in the left part":cx>.62?"in the right part":"in the centre"} of the image, full body visible, about ${Math.round(Math.min(95,hgt*100+10)/5)*5}% of the image height.`);
+  return L.join(" ");
+}
+function syncPoseTxt(){
+  const on=textPose();$("poseTxtWrap").hidden=!on;if(!on)return;
+  if(!S.poseTxtManual)$("poseTxt").value=describePose();
+  $("poseTxtReset").hidden=!S.poseTxtManual;
+}
+const twoStep=()=>C.two&&charFirstOn();
+/* colour page: image 1 = line art (fixed), then colouring-style refs, then the rough colour blocks */
+function colorPrompt(){
+  const nS=S.cstyle.length,bI=nS+2,o=C.color,ex=$("extra").value.trim();
+  const sty=nS===1?"Image 2":`Images 2-${nS+1}`;
+  const L=["Image 1 is finished line art. Colour it."];
+  L.push("The line art is fixed: keep every line exactly where it is, with the same shape and thickness. Do not add, remove, redraw, move or clean up any line, and do not change the composition.");
+  L.push("The output is exactly Image 1 with colour added, edge to edge on the same canvas: the drawing still touches the same edges, at the same size and position. Do not shrink it, do not draw it as a picture on paper, and add no border, frame, white margin, mat or drop shadow. Do not crop, zoom or rotate.");
+  if(o.range==="bg")L.push("Colour only the background and scenery (sky, ground, walls, buildings, plants, objects). Leave every character, person, animal and their clothes uncoloured: keep them pure white inside their outlines.");
+  else L.push("Colour everything: the characters and the background.");
+  L.push("Fill every closed area between the lines completely, right up to the lines, staying inside them.");
+  if(o.flatP)L.push("Use flat colours only: each area gets ONE solid colour. No gradients, no lighting, no shading, no shadows, no highlights, no rim light, no glow, no texture, no noise, no ambient occlusion.");
+  if(nS)L.push(`${sty} ${nS===1?"is a reference":"are references"} for the colouring style only: the palette, saturation, brightness and how colours are combined. Do not copy anything drawn in ${nS===1?"it":"them"}`+(o.flatP?", and ignore their lighting and shading.":"."));
+  if(S.blocks)L.push(`Image ${bI} is a rough colour guide on the same canvas, painted loosely over the line art: each area of Image 1 gets the colour found at the same position in Image ${bI}. Its blobs are rough and overflow the lines, so take only which colour goes where; the borders always follow the lines of Image 1.`+(nS?` Where Image ${bI} gives a colour, it wins over ${sty}.`:""));
+  L.push("No text, no signature, no watermark.");
+  if(ex)L.push("Additional instructions: "+ex);
+  return L.join("\n");
+}
+function autoPrompt(){
+  if(isColor())return colorPrompt();
+  const st=STYLES.find(x=>x[0]===C.style)||STYLES[0],style=st[2]||"line art";
+  const nR=S.refs.length,hasS=!!S.style,mode=textPose()?"text":sendSkel()?"skel":nR?C.follow:"sketch";
+  const charFirst=charFirstOn();
+  const sk=charFirst?nR+1:1,r0=charFirst?1:2,r1=r0+nR-1,sI=mode==="text"&&!S.sketch?nR+1:nR+2;
+  const refs=nR===1?`Image ${r0}`:`Images ${r0}-${r1}`;
+  const ex=$("extra").value.trim();
+  const ignore=`Ignore everything in Image ${sk} that is only construction: guide lines, arrows, colour marks, blush, gray paper.`;
+  const L=[];
+  if(mode==="text"){
+    const pose=($("poseTxt").value.trim()||describePose());
+    L.push(nR?`${refs} ${nR===1?"is":"are"} the character design${nR===1?"":"s"} (it may be a character sheet with several views).`:"");
+    L.push(`Draw exactly ONE full-body figure${nR?" of this character":""} in this pose: ${pose}`);
+    if(S.sketch)L.push(`Image ${sk} is only a loose, low-priority hint for that pose and the placement. Do not trace or follow its lines, and take nothing else from it: its head, face, proportions, body shape and anatomy are rough and partly wrong.`+(nR?` Whenever Image ${sk} and ${refs} disagree, ${refs} win${nR===1?"s":""}.`:""));
+    L.push("Use correct, natural anatomy.");
+    if(nR)L.push(`Keep the character exactly as designed in ${refs}: head shape, face, eye size and shape, hairstyle, body shape and weight, head-to-body ratio, outfit and every distinctive feature.`);
+    if(twoStep())L.push(`Use the same art style and colours as ${refs}. Plain white background. No text.`);
+    else L.push(`Render it as ${style}.`);
+  }else if(mode==="skel"){
+    L.push(`Image ${sk} is a standard OpenPose skeleton (coloured sticks and dots on black), not a drawing. It defines only the joint angles (the pose), the camera angle, and where the figure stands on the canvas.`+(nR?` Its proportions are NOT the character's: use the head size, head-to-body ratio, limb length and body width of the character in ${refs}.`:""));
+    L.push(`Draw exactly ONE full-body figure`+(nR?` of the character from ${refs}`:"")+` in exactly this pose, at this position and size, with correct, natural anatomy. Do not draw the skeleton, its colours or the black background.`);
+    if(nR)L.push(`Keep the character exactly as designed in ${refs}: head shape, face, eye size and shape, hairstyle, body shape and weight, head-to-body ratio, outfit and every distinctive feature.`);
+    if(twoStep())L.push(`Use the same art style and colours as ${refs}. Plain white background. No text.`);
+    else L.push(`Render it as ${style}.`);
+  }else if(mode==="sketch"){
+    L.push(`Image ${sk} is a rough sketch.`+(nR?` ${refs} ${nR===1?"is":"are"} the character reference.`:""));
+    L.push(`Redraw Image ${sk} as finished ${style}.`);
+    L.push(`Keep the exact composition, pose, framing and proportions of Image ${sk}: every figure and object stays in the same position and size.`);
+    L.push("Clean up the drawing: fix obvious anatomy mistakes in the sketch while keeping its pose.");
+    if(nR)L.push(`Use the character's face, hairstyle, costume and accessories from ${refs}.`);
+    L.push(ignore);
+  }else{
+    L.push(`${refs} ${nR===1?"is":"are"} the character design${nR===1?"":"s"} (it may be a character sheet with several views). Image ${sk} is only a rough pose guide: a blank mannequin with no real head, face, hair, clothes or body shape.`);
+    L.push(`Draw exactly ONE full-body figure of this character, in the pose, gesture and camera angle of Image ${sk}, placed roughly where the mannequin is.`);
+    L.push(`Keep the character exactly as designed in ${refs}: head shape, face, eye size and shape, hairstyle, body shape and weight, head-to-body ratio, outfit and every distinctive feature. Do not take any shape from the mannequin except the pose.`);
+    L.push(`Image ${sk} may be blurry and may contain drawing mistakes. Read only the overall action from it, and draw correct, natural anatomy for this character: fix wrong limb lengths, joint directions, hands and perspective instead of copying them.`);
+    L.push(ignore);
+    if(twoStep())L.push(`Use the same art style and colours as ${refs}. Plain white background. No text.`);
+    else L.push(`Render it as ${style}.`);
+  }
+  if(hasS&&!twoStep())L.push(`Match the line weight and inking style of Image ${sI}, but not its content.`);
+  if(!twoStep())L.push("Do not crop, zoom, rotate or add borders. Output black line art on a pure white background: no color, no gray fills, no shading, no screentone, no text, no signature, no watermark.");
+  if(ex)L.push("Additional instructions: "+ex);
+  return L.join("\n");
+}
+/* step 2 of the two-step mode: trace the posed character into line art, changing nothing */
+function linePrompt(hasStyle){
+  const st=STYLES.find(x=>x[0]===C.style)||STYLES[0];
+  const style=C.style==="ref"||!st[2]?"clean line art in the same drawing style as Image 1":st[2];
+  const L=[`Convert Image 1 into ${style}.`,
+    "Trace it faithfully: keep every shape, proportion, facial feature, hair shape, clothing detail and the exact position and size of everything. Do not redesign, move or add anything.",
+    "Output black line art on a pure white background: no color, no gray fills, no shading, no screentone, no text, no watermark."];
+  if(hasStyle)L.splice(1,0,"Match the line weight and inking style of Image 2, but not its content.");
+  return L.join("\n");
+}
+function syncPrompt(){
+  if(!S.promptManual)$("prompt").value=autoPrompt();
+  $("promptState").textContent=T(S.promptManual?"已手动修改，不再自动更新":"自动生成");
+  $("promptReset").hidden=!S.promptManual;
+}
+$("prompt").addEventListener("input",()=>{S.promptManual=true;syncPrompt()});
+$("promptReset").onclick=()=>{S.promptManual=false;syncPrompt()};
+$("extra").addEventListener("input",syncPrompt);
+function syncFollow(){
+  document.querySelectorAll("#follow button").forEach(b=>{b.classList.toggle("on",b.dataset.f===C.follow);b.disabled=b.dataset.f!=="sketch"&&!S.refs.length});
+  $("followHint").textContent=T(!S.refs.length?"没有人物参考时，只按草稿画。":
+    {sketch:"线条照着草稿画，人物参考只补发型、五官、衣服等细节。",char:"长相、体型、比例全按人物参考，草稿只提供姿势和大致位置（推荐）。"}[C.follow]);
+  $("two").checked=C.two;$("twoWrap").hidden=!charFirstOn();
+  $("clean").checked=C.clean;$("skStr").value=Math.round(C.skStr*100);$("skStrV").textContent=Math.round(C.skStr*100)+"%";$("skBlur").value=C.skBlur;$("skBlurV").textContent=C.skBlur;
+}
+$("follow").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;C.follow=b.dataset.f;save();syncFollow();refresh()};
+$("clean").onchange=e=>{C.clean=e.target.checked;save();refresh()};
+$("two").onchange=e=>{C.two=e.target.checked;save();refresh()};
+$("skBlur").oninput=e=>{C.skBlur=+e.target.value;$("skBlurV").textContent=e.target.value;save();refresh()};
+$("skStr").oninput=e=>{C.skStr=e.target.value/100;$("skStrV").textContent=e.target.value+"%";save();refresh()};
+
+/* ---------- UI sync ---------- */
+function renderProv(){
+  document.querySelectorAll("#provSeg button").forEach(b=>b.classList.toggle("on",b.dataset.p===C.prov));
+  const P=PROV[C.prov];
+  $("key").value=C.keys[C.prov]||"";
+  const m=C.models[C.prov]||P.models[0][0],known=P.models.some(x=>x[0]===m);
+  $("modelSel").innerHTML=P.models.map(x=>`<option value="${x[0]}">${esc(T(x[1]))}  —  ${x[0].replace(/:.*/,"")}</option>`).join("")+`<option value="__custom">${esc(T("自定义…"))}</option>`;
+  $("modelSel").value=known?m:"__custom";
+  $("model").value=m;$("modelCustom").hidden=known;
+  $("keyLink").href=P.keyUrl;
+  $("provHint").innerHTML=esc(T(P.hint))+"<br>"+esc(T("公用电脑用完记得点「清除」。"));
+  renderLongs();
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function renderRatios(){
+  // each chip draws its own shape (fits a 30×30 box) so the ratio is seen, not read
+  const shape=r=>{const B=30,w=r>=1?B:Math.max(6,B*r),h=r>=1?Math.max(6,B/r):B;return `<span class="box"><i style="width:${Math.round(w)}px;height:${Math.round(h)}px"></i></span>`};
+  $("ratios").innerHTML=curCaps().ratios.map(r=>{
+    return `<button data-r="${r}" class="${r===C.ratio?"on":""}" title="${r}">${shape(rv(r))}<span>${r}</span></button>`;
+  }).join("");
+}
+function refresh(){
+  const t=target();
+  const sz=$("sizeOut");
+  let h=`<span class="k">ratio</span> <span class="n">${t.ratioStr}</span>  <span class="k">${esc(T("输出"))}</span> ${t.send==="ar"&&!t.real?"≈ ":""}<span class="n">${t.w}</span>×<span class="n">${t.h}</span>`;
+  h+=`<br>${esc(T(t.send==="ar"?(t.real?"画布按这个模型实际出图的尺寸排，送出的图和结果比例完全一致，不会偏移。":"这个模型只收比例，实际像素第一次出图后才知道；之后会按实际尺寸排画布。"):"按这个宽高原生出图，不再缩放或裁切。"))}`;
+  if(t.pad)h+=`<br>${esc(T("草稿没有铺满画幅，空的地方补白，草稿本身不变形。"))}`;
+  if(t.crop)h+=`<br>${esc(T("草稿超出画幅的部分会被裁掉，可在左边拖动调整位置。"))}`;
+  sz.innerHTML=h;
+  $("sbProv").textContent=(C.prov==="seedream"?T("即梦")+" Seedream":PROV[C.prov].label)+" · "+($("model").value||"");
+  $("sbSize").textContent=(t.send==="ar"&&!t.real?"≈":"")+t.w+"×"+t.h;
+  const miss=!$("key").value.trim()?T("缺少 API Key"):isColor()?(!S.line?T("缺少线稿"):""):!S.sketch&&!skelOn()?T("缺少草稿"):"";
+  $("go").disabled=S.busy||!!miss;
+  $("goHint").textContent=miss;
+  syncFollow();syncPoseUI();syncPoseTxt();syncColorUI();syncPrompt();drawPreview();
+}
+/* ---------- colour page ---------- */
+function syncPage(){
+  document.documentElement.dataset.page=C.page;
+  document.querySelectorAll("#pageTog button").forEach(b=>b.classList.toggle("on",b.dataset.g===C.page));
+  const ph=isColor()?"补充要求（可选），例如：天空傍晚的橙色；地面用浅灰；整体偏冷色":"补充要求（可选），例如：线条更粗；保留衣服褶皱；去掉背景";
+  $("extra").dataset.ip=ph;$("extra").placeholder=T(ph);
+}
+function syncColorUI(){
+  const o=C.color;
+  document.querySelectorAll("#cRange button").forEach(b=>b.classList.toggle("on",b.dataset.r===o.range));
+  $("cRangeHint").textContent=T(o.range==="bg"?"人物保持白色，只给背景和场景上色。":"人物和背景一起上色。");
+  $("cFlatP").checked=o.flatP;$("cAlign").checked=o.align;
+  const rr=S.results[S.cur],g=rr&&rr.page==="color"&&rr.reg;
+  $("cAlignV").textContent=o.align&&g&&rr.lineCv?alignTxt(g,rr.lineCv.width,rr.lineCv.height):"";$("cLock").checked=o.lock;$("cFlat").checked=o.flat;$("cGap").value=o.gap;
+  document.querySelectorAll("#cView button").forEach(b=>b.classList.toggle("on",b.dataset.v===o.view));
+  $("blkWrap").hidden=!S.blocks;$("blkOn").checked=o.blk;
+}
+/* each page keeps its own results */
+S.hist={line:{results:[],cur:-1},color:{results:[],cur:-1}};
+function swapHist(page){
+  S.hist[C.page]={results:S.results,cur:S.cur};
+  C.page=page;S.place=S.places[page];S.results=S.hist[page].results;S.cur=S.hist[page].cur;save();
+}
+$("pageTog").onclick=e=>{const b=e.target.closest("button");if(!b||S.busy||b.dataset.g===C.page)return;swapHist(b.dataset.g);
+  syncPage();syncPlaceUI();if(isColor()&&S.line)pickRatioFor(S.line);renderRatios();renderHist();renderResult();refresh()};
+$("cRange").onclick=e=>{const b=e.target.closest("button");if(!b)return;C.color.range=b.dataset.r;save();refresh()};
+$("cFlatP").onchange=e=>{C.color.flatP=e.target.checked;save();refresh()};
+$("blkOn").onchange=e=>{C.color.blk=e.target.checked;save();drawPreview()};
+let cTimer=0;const cChanged=()=>{save();syncColorUI();clearTimeout(cTimer);cTimer=setTimeout(renderResult,120)};
+$("cLock").onchange=e=>{C.color.lock=e.target.checked;cChanged()};
+$("cAlign").onchange=e=>{C.color.align=e.target.checked;cChanged()};
+const sgn=v=>(v>=0?"+":"−")+Math.abs(v);
+function alignTxt(g,W,H){if(!g.ok)return T("（没找到可对齐的线）");
+  const cx=g.tx-.5+.5*g.sx,cy=g.ty-.5+.5*g.sy;          // shift of the centre
+  return T("对齐：")+`x${sgn(Math.round(cx*W))} y${sgn(Math.round(cy*H))} px · ${(g.sx*100).toFixed(1)}% × ${(g.sy*100).toFixed(1)}%`}
+$("cFlat").onchange=e=>{C.color.flat=e.target.checked;cChanged()};
+$("cGap").oninput=e=>{C.color.gap=+e.target.value;cChanged()};
+$("cView").onclick=e=>{const b=e.target.closest("button");if(!b)return;C.color.view=b.dataset.v;cChanged()};
+function setStatus(s,bad){$("status").textContent=s;$("statusbar").classList.toggle("bad",!!bad)}
+function showErr(m){$("errT").textContent=m;$("err").hidden=!m}
+$("errX").onclick=()=>showErr("");
+
+$("provSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;C.prov=b.dataset.p;save();renderProv();refresh()};
+$("key").addEventListener("input",()=>{C.keys[C.prov]=$("key").value.trim();save();refresh()});
+$("modelSel").onchange=e=>{
+  const v=e.target.value,cu=v==="__custom";
+  $("modelCustom").hidden=!cu;
+  if(!cu){$("model").value=v;C.models[C.prov]=v;save();renderLongs();refresh()}else $("model").focus();
+};
+$("model").addEventListener("change",()=>{C.models[C.prov]=$("model").value.trim();save();renderLongs();refresh()});
+$("eye").onclick=()=>{const k=$("key");k.type=k.type==="password"?"text":"password"};
+$("remember").onchange=e=>{C.remember=e.target.checked;save()};
+$("forget").onclick=()=>{C.keys={};$("key").value="";save();setStatus(T("已清除这台电脑上保存的 Key。"));refresh()};
+$("proxy").addEventListener("change",()=>{C.proxy=$("proxy").value.trim();proxyGood=null;save();syncProxyUI()});
+$("proxySel").onchange=e=>{C.proxyMode=e.target.value;proxyGood=null;save();syncProxyUI();if(C.proxyMode==="custom")$("proxy").focus()};
+$("ratios").onclick=e=>{const b=e.target.closest("button");if(!b)return;C.ratio=b.dataset.r;save();renderLongs();refresh()};
+$("long").onchange=e=>{C.tier=C.tierPref=e.target.value;save();refresh()};
+$("style").onchange=e=>{C.style=e.target.value;save();refresh()};
+$("lang").onchange=e=>{LANG=C.lang=e.target.value;save();translatePage();syncPage();fillStyles();fillPresets();syncProxyUI();renderProv();if(!S.busy)setStatus(T("就绪"));refresh()};
+$("theme").onclick=()=>{
+  const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+  C.theme=dark?"light":"dark";document.documentElement.dataset.theme=C.theme;save();
+};
+function fillStyles(){$("style").innerHTML=STYLES.map(s=>`<option value="${s[0]}">${esc(T(s[1]))}</option>`).join("");$("style").value=C.style}
+addEventListener("resize",()=>{drawPreview()});
+
+/* ---------- network ---------- */
+/* two default CORS relays (proxy/ folder): https first; the http one only works when the page itself is not https */
+const PROXIES=["https://proxy.07s.link","http://222.96.27.161:8787"];
+let proxyGood=null;                                       // the relay that last worked this session ("" = direct)
+function proxyList(){
+  const m=C.proxyMode,https=location.protocol==="https:",usable=u=>!(https&&/^http:/.test(u));
+  if(m==="off")return [""];
+  if(m==="custom")return [(C.proxy||"").replace(/\/+$/,"")];
+  if(m==="p1")return [PROXIES[0]];
+  if(m==="p2")return [PROXIES[1]];
+  const L=PROXIES.filter(usable);
+  if(C.prov==="gemini")L.unshift("");                     // Google answers browsers directly
+  return L.length?L:[""];
+}
+const via=(base,url)=>base?base+"/?u="+encodeURIComponent(url):url;
+function syncProxyUI(){
+  const O=[["auto","自动：默认两个代理轮流试（推荐）"],["p1",PROXIES[0]],["p2",PROXIES[1]+"  ·  "+T("只限本地 html")],["off","不用代理（直连）"],["custom","自定义…"]];
+  $("proxySel").innerHTML=O.map(o=>`<option value="${o[0]}">${esc(T(o[1]))}</option>`).join("");
+  $("proxySel").value=C.proxyMode;$("proxyCustom").hidden=C.proxyMode!=="custom";$("proxy").value=C.proxy||"";
+  $("proxyState").textContent=proxyGood==null?"":T("这次用的是：")+(proxyGood||T("直连"));
+}
+async function api(url,opt){
+  let r,L=proxyList();
+  if(proxyGood!=null&&L.includes(proxyGood))L=[proxyGood,...L.filter(x=>x!==proxyGood)];
+  for(const b of L){
+    try{r=await fetch(via(b,url),opt);if(proxyGood!==b){proxyGood=b;syncProxyUI()}break}catch(e){}
+  }
+  if(!r)throw new Error(T("网络请求失败：可能被跨域（CORS）拦截，或代理连不上。试过：")+L.map(b=>b||T("直连")).join("、")+"\n"+T("打开「高级：跨域代理」换一个再试；在线版（https）只能用 https 的代理。"));
+  const txt=await r.text();let j=null;try{j=JSON.parse(txt)}catch(e){}
+  if(r.ok&&!j)throw new Error(T("服务器回了内容，但不完整或不是 JSON（收到 ")+txt.length+T(" 字节）。多半是中转代理把返回截断了：请老师把路由器上的代理更新到最新版（重新运行 proxy/install.sh）；或在「高级：跨域代理」里换一个代理再试。")+(txt?"\n"+txt.slice(0,160):""));
+  if(!r.ok){
+    let m=j&&(j.error&&(j.error.message||j.error.code)||j.detail&&(Array.isArray(j.detail)?j.detail.map(d=>d.msg).join("; "):j.detail)||j.message)||txt;
+    m=`HTTP ${r.status}: `+String(m).slice(0,400);
+    if(/ModelNotOpen|not activated the model/i.test(txt))m+="\n\n"+T("这个 Key 所在的火山方舟账号还没开通这个模型。去火山方舟控制台 →「开通管理」里开通它（新模型要单独开通），或者在「模型」里换一个已经开通的。");
+    else if(/ModelNotFound|does not exist|InvalidEndpointOrModel/i.test(txt))m+="\n\n"+T("找不到这个模型 ID。在「模型」里换一个，或选「自定义…」填控制台里显示的模型 ID。");
+    if(C.prov==="gemini"&&r.status===429&&/limit:\s*0|free_tier/i.test(txt))m+="\n\n"+T("这个 Key 的免费层没有出图额度。Google 目前只在 AI Studio 网页里免费出图，API 出图需要开通计费。");
+    throw new Error(m);
+  }
+  return j;
+}
+const b64=d=>d.slice(d.indexOf(",")+1);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function runSeedream(key,model,prompt,imgs,t){
+  const body={model,prompt,image:imgs.length===1?imgs[0]:imgs,size:`${t.w}x${t.h}`,response_format:"b64_json",watermark:false};
+  const j=await api("https://ark.cn-beijing.volces.com/api/v3/images/generations",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify(body)});
+  const d=j&&j.data&&j.data.find(x=>x.b64_json||x.url);
+  if(!d)throw new Error(T("模型没有返回图片：")+JSON.stringify(j&&(j.error||j.data)).slice(0,300));
+  return d.b64_json?{src:"data:image/"+(d.output_format||"png")+";base64,"+d.b64_json,readable:true}:{src:d.url,readable:false};
+}
+async function runGemini(key,model,prompt,imgs,t,labels){
+  const parts=[{text:prompt}];
+  imgs.forEach((d,i)=>{parts.push({text:labels[i]+":"});parts.push({inlineData:{mimeType:d.slice(5,d.indexOf(";")),data:b64(d)}})});
+  const gc={responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio:t.ratioStr}};
+  if(/pro|gemini-3/i.test(model))gc.imageConfig.imageSize=t.tier;
+  const j=await api(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts}],generationConfig:gc})});
+  const c=j&&j.candidates&&j.candidates[0];
+  const ps=(c&&c.content&&c.content.parts)||[];
+  const im=ps.find(p=>p.inlineData||p.inline_data);
+  if(!im){
+    const why=(j&&j.promptFeedback&&j.promptFeedback.blockReason)||(c&&c.finishReason)||"";
+    const txt=ps.map(p=>p.text).filter(Boolean).join(" ");
+    if(/SAFETY|PROHIBITED|BLOCK/i.test(why))throw new Error(T("内容被安全审核拦下了，换个草稿或改一下提示词。")+" ("+why+")");
+    throw new Error(T("模型没有返回图片：")+(why+" "+txt).trim().slice(0,400));
+  }
+  const d=im.inlineData||im.inline_data;
+  return {src:`data:${d.mimeType||d.mime_type||"image/png"};base64,${d.data}`,readable:true};
+}
+/* FLUX 3.x: one `images` array (image 1 = the edited image), strict schema (unknown field → 422).
+   FLUX 2.x: input_image, input_image_2… */
+function fluxBody(model,prompt,imgs,t,dataUri,byRatio){
+  const mode=(model.split(":")[1]||"quality");model=model.split(":")[0];
+  const enc=d=>/^https?:/.test(d)||dataUri?d:b64(d);
+  if(/^flux-2/.test(model)){
+    const b={prompt,width:t.w,height:t.h,output_format:"png",safety_tolerance:2};
+    imgs.forEach((d,i)=>{b[i?"input_image_"+(i+1):"input_image"]=enc(d)});
+    return b;
+  }
+  const b=byRatio?{prompt,images:imgs.map(enc),aspect_ratio:t.ratioStr,resolution:t.tier,safety_tolerance:2}
+                 :{prompt,images:imgs.map(enc),width:t.w,height:t.h,safety_tolerance:2};   // exact size = no re-fit, no shift
+  if(/3\.1/.test(model)){b.output_format="png";b.mode=mode}
+  else if(/klein/.test(model))b.output_format="png";
+  return b;
+}
+async function runFlux(key,model,prompt,imgs,t){
+  const h={"Content-Type":"application/json","accept":"application/json","x-key":key};
+  const url="https://api.bfl.ai/v1/"+encodeURIComponent(model.split(":")[0]);
+  let j;
+  const post=(du,br)=>api(url,{method:"POST",headers:h,body:JSON.stringify(fluxBody(model,prompt,imgs,t,du,br))});
+  try{j=await post(false,false)}
+  catch(e){
+    if(!/HTTP (400|422)/.test(e.message))throw e;
+    if(/width|height/i.test(e.message))j=await post(false,true);          // exact size refused → ratio + tier (auto-align covers the rest)
+    else if(/image/i.test(e.message))j=await post(true,false);            // docs say "URL or base64" without the exact form: retry as a data URI
+    else throw e;
+  }
+  const poll=j.polling_url||("https://api.bfl.ai/v1/get_result?id="+encodeURIComponent(j.id));
+  const t0=Date.now();
+  while(Date.now()-t0<240000){
+    await sleep(900);
+    const p=await api(poll,{headers:{"accept":"application/json","x-key":key}});
+    const st=p.status;
+    $("busyT").textContent=st==="Pending"?T("排队中…"):T("生成中…")+(p.progress!=null?" "+Math.round(p.progress*100)+"%":"");
+    if(st==="Ready"){
+      const url=p.result&&p.result.sample;
+      const relays=[proxyGood,...proxyList()].filter(Boolean);      // fetch through a relay so the canvas can read it
+      for(const b of new Set(relays)){
+        $("busyT").textContent=T("读取结果…");
+        try{const r=await fetch(via(b,url));if(r.ok){return {src:URL.createObjectURL(await r.blob()),readable:true}}}catch(e){}
+      }
+      return {src:url,readable:false,note:T("FLUX 的结果图不允许网页直接读取，没有代理时只能原样显示，不能裁边或叠图。链接会过期（FLUX 3 为 1 小时，FLUX 2 为 10 分钟），请尽快下载。")};
+    }
+    if(/Moderated/i.test(st))throw new Error(T("内容被安全审核拦下了，换个草稿或改一下提示词。")+" ("+st+")");
+    if(/Error|Failed|not found/i.test(st))throw new Error("FLUX: "+st+" "+JSON.stringify(p.details||"").slice(0,300));
+  }
+  throw new Error(T("等待超时。"));
+}
+
+/* ---------- generate ---------- */
+async function generate(){
+  if(S.busy)return;
+  const key=$("key").value.trim(),model=$("model").value.trim()||PROV[C.prov].models[0][0];
+  if(!key)return showErr(T("请先填写 API Key。"));
+  if(isColor())return generateColor(key,model);
+  if(!S.sketch&&!skelOn())return showErr(T("请先放一张草稿。"));
+  if(textPose()&&!S.refs.length)return showErr(T("「弱化草稿」要放人物参考图。"));
+  showErr("");S.busy=true;refresh();
+  $("busy").hidden=false;$("busyT").textContent=T("生成中…");setStatus(T("生成中…"));
+  const t=target(),t0=Date.now();
+  const tick=setInterval(()=>{$("sbTime").textContent=((Date.now()-t0)/1000).toFixed(0)+"s"},500);
+  try{
+    // image 1 = sketch on the exact output canvas; then character refs; then style sample
+    const up=Math.min(1,(C.prov==="gemini"?1536:2048)/Math.max(t.w,t.h));
+    const sk=buildCanvas(t,up).toDataURL("image/jpeg",0.92),imgs=[],labels=[];
+    const add=(d,l)=>{imgs.push(d);labels.push(`Image ${imgs.length} (${l})`)};
+    const charFirst=charFirstOn();                         // FLUX edits image 1, so the subject that must survive goes first
+    const two=twoStep();
+    const skL=skelOn()?"OpenPose skeleton":"pose sketch";
+    if(!charFirst&&!(textPose()&&!S.sketch))add(sk,skL);
+    S.refs.forEach(r=>add(encodeImg(r,1536),"character reference"));
+    if(charFirst&&!(textPose()&&!S.sketch))add(sk,skL);
+    const styleImg=S.style?encodeImg(S.style,1536):null;
+    if(styleImg&&!two)add(styleImg,"style sample");
+    const prompt=$("prompt").value.trim()||autoPrompt();
+    const call=(p,im,lb)=>C.prov==="seedream"?runSeedream(key,model,p,im,t):C.prov==="gemini"?runGemini(key,model,p,im,t,lb):runFlux(key,model,p,im,t);
+    if(two)$("busyT").textContent=T("第 1 步：画人物…");
+    let res=await call(prompt,imgs,labels);
+    if(two){
+      const mid=await finish(res,t);
+      mid.meta={prov:C.prov,model,w:t.w,h:t.h,time:((Date.now()-t0)/1000).toFixed(1),step:1};
+      S.results.push(mid);S.cur=S.results.length-1;renderResult();renderHist();
+      $("busyT").textContent=T("第 2 步：描成线稿…");setStatus(T("第 2 步：描成线稿…"));
+      const src=res.readable?await toJpeg(mid.src):res.src;   // FLUX accepts its own result URL when the page can't read it
+      const im2=[src],lb2=["Image 1 (drawing to trace)"];
+      if(styleImg){im2.push(styleImg);lb2.push("Image 2 (style sample)")}
+      res=await call(linePrompt(!!styleImg),im2,lb2);
+    }
+    const out=await finish(res,t);
+    out.meta={prov:C.prov,model,w:t.w,h:t.h,time:((Date.now()-t0)/1000).toFixed(1)};
+    S.results.push(out);S.cur=S.results.length-1;
+    renderResult();renderHist();
+    setStatus(T("完成")+`  ·  ${out.w}×${out.h}`);
+    if(res.note)showErr(res.note);
+  }catch(e){
+    showErr(e.message||String(e));setStatus(T("失败"),true);
+  }finally{
+    clearInterval(tick);$("sbTime").textContent=((Date.now()-t0)/1000).toFixed(1)+"s";
+    S.busy=false;$("busy").hidden=true;refresh();
+  }
+}
+async function generateColor(key,model){
+  if(!S.line)return showErr(T("请先放一张线稿。"));
+  showErr("");S.busy=true;refresh();
+  $("busy").hidden=false;$("busyT").textContent=T("上色中…");setStatus(T("上色中…"));
+  const t=target(),t0=Date.now();
+  const tick=setInterval(()=>{$("sbTime").textContent=((Date.now()-t0)/1000).toFixed(0)+"s"},500);
+  try{
+    // fixed order: ① line art on the exact output canvas (FLUX edits image 1) → ② colouring-style refs → ③ colour blocks, same canvas
+    const up=Math.min(1,(C.prov==="gemini"?1536:2048)/Math.max(t.w,t.h)),imgs=[],labels=[];
+    const add=(d,l)=>{imgs.push(d);labels.push(`Image ${imgs.length} (${l})`)};
+    add(buildSketchCanvas(t,up).toDataURL("image/png"),"line art to colour, keep every line");
+    S.cstyle.forEach(r=>add(encodeImg(r,1536),"colouring style reference"));
+    if(S.blocks)add(buildBlocksCanvas(t,up).toDataURL("image/jpeg",0.9),"rough colour blocks");
+    const prompt=$("prompt").value.trim()||autoPrompt();
+    const res=C.prov==="seedream"?await runSeedream(key,model,prompt,imgs,t):C.prov==="gemini"?await runGemini(key,model,prompt,imgs,t,labels):await runFlux(key,model,prompt,imgs,t);
+    const out=await finish(res,t);
+    out.page="color";out.lineCv=buildSketchCanvas(t,1);
+    out.meta={prov:C.prov,model,w:t.w,h:t.h,time:((Date.now()-t0)/1000).toFixed(1)};
+    S.results.push(out);S.cur=S.results.length-1;
+    renderResult();renderHist();
+    setStatus(T("完成")+`  ·  ${out.w}×${out.h}`);
+    if(res.note)showErr(res.note+"\n"+T("没有代理读不到 FLUX 的结果，本地平涂和分层用不了。"));
+  }catch(e){
+    showErr(e.message||String(e));setStatus(T("失败"),true);
+  }finally{
+    clearInterval(tick);$("sbTime").textContent=((Date.now()-t0)/1000).toFixed(1)+"s";
+    S.busy=false;$("busy").hidden=true;refresh();
+  }
+}
+function toJpeg(src){
+  return new Promise((ok,bad)=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;
+    const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0);ok(c.toDataURL("image/jpeg",0.92))};im.onerror=()=>bad(new Error(T("图片读不出来：")+"step 1"));im.src=src});
+}
+/* keep the model's native pixels: no resampling, no cropping */
+function finish(res,t){
+  const sketch=buildCanvas(t,Math.min(1,1024/Math.max(t.w,t.h))).toDataURL("image/jpeg",0.8);
+  if(!res.readable)return Promise.resolve({src:res.src,w:t.w,h:t.h,readable:false,sketch});
+  return new Promise((ok,bad)=>{
+    const im=new Image();
+    im.onload=()=>{learnSize(t,im.naturalWidth,im.naturalHeight);ok({src:res.src,w:im.naturalWidth,h:im.naturalHeight,readable:true,sketch})};
+    im.onerror=()=>bad(new Error(T("图片读不出来：")+"result"));
+    im.src=res.src;
+  });
+}
+function renderResult(){
+  const r=S.results[S.cur],box=$("resBox"),col=!!r&&r.page==="color";
+  $("dl").disabled=!r;$("dlT").disabled=!(r&&r.readable);$("ovWrap").hidden=!(r&&r.readable);
+  ["dlFill","dlLine","dlPsd"].forEach(id=>$(id).disabled=!(col&&r.readable));
+  $("toColor").hidden=!(r&&r.readable&&!col&&!(r.meta&&r.meta.step===1));
+  $("cbar").hidden=!(col&&r.readable);
+  setTimeout(applyRz);
+  if(!r){$("postbar").hidden=true;box.innerHTML=`<div class="empty"><b>${esc(T("还没有结果"))}</b><span>${esc(T(isColor()?"放好线稿，点「开始上色」。":"填好 Key、放好草稿，点「生成线稿」。"))}</span></div>`;return}
+  if(col){
+    $("postbar").hidden=true;
+    const v=r.readable?C.color.view:"raw";
+    box.innerHTML=`<div class="imgbox">${v==="raw"?'<img class="main" alt="">':""}<img class="ov" alt="" hidden></div>`;
+    if(v==="raw")box.querySelector(".main").src=r.src;
+    else{
+      const tok=S.rtok=(S.rtok||0)+1;
+      $("busy").hidden=false;$("busyT").textContent=T("按线稿分区平涂…");
+      colorLayers(r,S.rzHi===r?0:1200).then(L=>{
+        if(tok!==S.rtok)return;
+        const c=v==="fill"?mixLayers(L,false):mixLayers(L,C.color.lock);c.className="main";syncColorUI();
+        const ib=box.querySelector(".imgbox");if(ib)ib.prepend(c);
+      }).catch(e=>showErr(e.message)).finally(()=>{if(tok===S.rtok&&!S.busy)$("busy").hidden=true});
+    }
+    const ov=box.querySelector(".ov");ov.src=r.sketch;ov.hidden=!$("ovOn").checked||!r.readable;ov.style.opacity=$("ovAmt").value/100;
+    $("sbSize").textContent=r.w+"×"+r.h;$("sbTime").textContent=r.meta?r.meta.time+"s":"—";
+    document.querySelectorAll("#hist .h").forEach((h,i)=>h.classList.toggle("sel",i===S.cur));
+    return;
+  }
+  $("postbar").hidden=!r.readable;
+  const pv=C.post.on&&r.readable;
+  box.innerHTML=`<div class="imgbox${pv?" checker":""}">${pv?"":'<img class="main" alt="">'}<img class="ov" alt="" hidden></div>`;
+  if(pv){
+    const im=new Image();
+    im.onload=()=>{const c=inkify(im,C.post,S.rzHi===r?0:1200);c.className="main";const ib=box.querySelector(".imgbox");if(ib)ib.prepend(c)};
+    im.src=r.src;
+  }else box.querySelector(".main").src=r.src;
+  const ov=box.querySelector(".ov");ov.src=r.sketch;
+  ov.hidden=!$("ovOn").checked||!r.readable;ov.style.opacity=$("ovAmt").value/100;
+  $("sbSize").textContent=r.w+"×"+r.h;
+  $("sbTime").textContent=r.meta?r.meta.time+"s":"—";
+  document.querySelectorAll("#hist .h").forEach((h,i)=>h.classList.toggle("sel",i===S.cur));
+}
+function renderHist(){
+  $("hist").innerHTML="";
+  S.results.forEach((r,i)=>{
+    const b=document.createElement("button");b.className="h"+(i===S.cur?" sel":"");b.title=`${r.meta.model} · ${r.w}×${r.h}`;
+    b.innerHTML="<img alt=''>";b.firstChild.src=r.src;b.onclick=()=>{S.cur=i;renderResult()};
+    $("hist").appendChild(b);
+  });
+  $("hist").scrollLeft=1e6;
+}
+/* result view: wheel = zoom at the cursor, drag = pan, double-click / 适合 = back to fit */
+S.rz={k:1,x:0,y:0};
+function applyRz(){
+  const b=document.querySelector("#resBox .imgbox"),z=S.rz;
+  if(b)b.style.transform=z.k===1&&!z.x&&!z.y?"":`translate(${z.x}px,${z.y}px) scale(${z.k})`;
+  $("rzV").textContent=Math.round(z.k*100)+"%";
+  clearTimeout(S.rzT);S.rzT=setTimeout(()=>{                // zoomed past the 1200 px preview → redraw it at full size once
+    const c=document.querySelector("#resBox canvas.main"),r=S.results[S.cur];
+    if(c&&r&&S.rzHi!==r&&c.getBoundingClientRect().width*(devicePixelRatio||1)>c.width*1.05){S.rzHi=r;renderResult()}
+  },350);$("resStage").classList.toggle("zoomed",z.k!==1||!!z.x||!!z.y);
+}
+function zoomAt(k2,cx,cy){
+  const b=document.querySelector("#resBox .imgbox"),z=S.rz;if(!b)return;
+  k2=Math.min(16,Math.max(0.25,k2));
+  const r=b.getBoundingClientRect(),c0x=r.left+r.width/2-z.x,c0y=r.top+r.height/2-z.y;   // untransformed centre
+  if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}
+  z.x=cx-c0x-(k2/z.k)*(cx-c0x-z.x);z.y=cy-c0y-(k2/z.k)*(cy-c0y-z.y);z.k=k2;
+  if(Math.abs(k2-1)<1e-3&&Math.hypot(z.x,z.y)<2)z.x=z.y=0;
+  applyRz();
+}
+const rzFit=()=>{S.rz={k:1,x:0,y:0};applyRz()};
+$("resStage").addEventListener("wheel",e=>{if(!document.querySelector("#resBox .imgbox"))return;e.preventDefault();zoomAt(S.rz.k*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
+$("resStage").addEventListener("dblclick",e=>{if(e.target.closest(".err"))return;S.rz.k===1&&!S.rz.x?zoomAt(2,e.clientX,e.clientY):rzFit()});
+$("rzIn").onclick=()=>zoomAt(S.rz.k*1.25);$("rzOut").onclick=()=>zoomAt(S.rz.k/1.25);$("rzFit").onclick=rzFit;
+{let d=null;
+  $("resStage").addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest(".err,.busy")||!document.querySelector("#resBox .imgbox"))return;
+    d={x:e.clientX,y:e.clientY,ox:S.rz.x,oy:S.rz.y};$("resStage").setPointerCapture(e.pointerId);$("resStage").classList.add("drag")});
+  $("resStage").addEventListener("pointermove",e=>{if(!d)return;S.rz.x=d.ox+e.clientX-d.x;S.rz.y=d.oy+e.clientY-d.y;applyRz()});
+  const up=()=>{d=null;$("resStage").classList.remove("drag")};
+  $("resStage").addEventListener("pointerup",up);$("resStage").addEventListener("pointercancel",up);
+}
+$("ovOn").onchange=renderResult;
+$("ovAmt").oninput=()=>{const o=document.querySelector("#resBox .ov");if(o)o.style.opacity=$("ovAmt").value/100};
+/* ---------- hand-drawn post-processing (local) ----------
+   alpha from darkness → thickness (3×3 max/min passes) → wobble (smooth-noise displacement)
+   → pressure (large-scale opacity noise) → grain (paper tooth) → one ink colour. Sizes are relative to a 1024 px long side. */
+const POST_PRESETS={
+  clean:  ["干净",  {color:"#111111",thick:0,  wobble:0,  press:0,   grain:0}],
+  pen:    ["钢笔",  {color:"#1a1a20",thick:0,  wobble:0.8,press:0.25,grain:0}],
+  pencil: ["铅笔",  {color:"#3b3b42",thick:0,  wobble:0.6,press:0.4, grain:0.55}],
+  marker: ["马克笔",{color:"#202020",thick:1.5,wobble:1.2,press:0.15,grain:0.1}],
+};
+function h32(x,y,s){let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,982451653)|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296}
+function vnoise(x,y,cell,seed){
+  const gx=x/cell,gy=y/cell,x0=Math.floor(gx),y0=Math.floor(gy),fx=gx-x0,fy=gy-y0,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
+  const a=h32(x0,y0,seed),b=h32(x0+1,y0,seed),c=h32(x0,y0+1,seed),d=h32(x0+1,y0+1,seed);
+  return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy;
+}
+function morph(A,W,H,grow){
+  const B=new Float32Array(A.length);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let v=A[y*W+x];
+    for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;
+      for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=W||(dx&&dy))continue;const q=A[yy*W+xx];v=grow?Math.max(v,q):Math.min(v,q)}}
+    B[y*W+x]=v;
+  }
+  return B;
+}
+function inkify(img,P,maxSide){
+  const nw=img.naturalWidth||img.width,nh=img.naturalHeight||img.height,sc=Math.min(1,(maxSide||1e9)/Math.max(nw,nh));
+  const W=Math.max(1,Math.round(nw*sc)),H=Math.max(1,Math.round(nh*sc)),u=Math.max(W,H)/1024;
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const g=cv.getContext("2d",{willReadFrequently:true});g.fillStyle="#fff";g.fillRect(0,0,W,H);g.drawImage(img,0,0,W,H);
+  const id=g.getImageData(0,0,W,H),d=id.data;let A=new Float32Array(W*H);
+  for(let i=0,p=0;i<d.length;i+=4,p++){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2];A[p]=l>=245?0:Math.min(1,(245-l)/200)}
+  const passes=Math.round(Math.abs(P.thick)*u);
+  for(let k=0;k<passes;k++)A=morph(A,W,H,P.thick>0);
+  if(P.wobble>0){
+    const amp=P.wobble*u,cell=26*u,B=new Float32Array(W*H);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const sx=x+(vnoise(x,y,cell,11)-.5)*2*amp,sy=y+(vnoise(x,y,cell,23)-.5)*2*amp;
+      const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
+      const at=(xx,yy)=>xx<0||yy<0||xx>=W||yy>=H?0:A[yy*W+xx];
+      B[y*W+x]=(at(x0,y0)*(1-fx)+at(x0+1,y0)*fx)*(1-fy)+(at(x0,y0+1)*(1-fx)+at(x0+1,y0+1)*fx)*fy;
+    }
+    A=B;
+  }
+  const n=parseInt(P.color.slice(1),16),R=n>>16&255,G=n>>8&255,Bc=n&255,pc=110*u,gc=Math.max(1,1.1*u);
+  for(let y=0,p=0;y<H;y++)for(let x=0;x<W;x++,p++){
+    let a=A[p];
+    if(a>0){
+      if(P.press>0)a*=1-P.press*vnoise(x,y,pc,37);
+      if(P.grain>0)a*=1-P.grain*(.55*vnoise(x,y,gc,41)+.45*h32(x,y,53));
+    }
+    const i=p*4;d[i]=R;d[i+1]=G;d[i+2]=Bc;d[i+3]=Math.round(a*255);
+  }
+  g.clearRect(0,0,W,H);g.putImageData(id,0,0);return cv;
+}
+function syncPostUI(){
+  const P=C.post;
+  $("pvOn").checked=P.on;$("pPreset").value=P.preset;$("pColor").value=P.color;
+  $("pThick").value=P.thick;$("pWobble").value=P.wobble;$("pPress").value=P.press;$("pGrain").value=P.grain;
+}
+function fillPresets(){$("pPreset").innerHTML=Object.entries(POST_PRESETS).map(([k,v])=>`<option value="${k}">${esc(T(v[0]))}</option>`).join("")+`<option value="custom">${esc(T("自定义…"))}</option>`;$("pPreset").value=C.post.preset}
+let postTimer=0;
+function postChanged(){save();clearTimeout(postTimer);postTimer=setTimeout(renderResult,120)}
+$("pvOn").onchange=e=>{C.post.on=e.target.checked;postChanged()};
+$("pPreset").onchange=e=>{const k=e.target.value;C.post.preset=k;if(POST_PRESETS[k])Object.assign(C.post,POST_PRESETS[k][1]);syncPostUI();postChanged()};
+[["pColor","color",String],["pThick","thick",Number],["pWobble","wobble",Number],["pPress","press",Number],["pGrain","grain",Number]].forEach(([id,k,f])=>{
+  $(id).addEventListener("input",e=>{C.post[k]=f(e.target.value);C.post.preset="custom";$("pPreset").value="custom";postChanged()});
+});
+
+/* ---------- colour page, local: re-fill each area of the LINE ART with one colour taken from the AI result ----------
+   lines (+ a few px to close small gaps) = walls → flood-fill labels → each area gets its dominant AI colour
+   (most common 4-bit bin, so gradients and light/shadow drop out) → walls take the colour of the area next to them.
+   The original line art is then multiplied on top, so the lines are exactly the uploaded ones. */
+function dilate(A,W,H,r){
+  if(r<=0)return A;
+  const B=new Uint8Array(A.length),D=new Uint8Array(A.length);
+  for(let y=0;y<H;y++){const o=y*W;let last=-1e9;
+    for(let x=0;x<W;x++){if(A[o+x])last=x;if(x-last<=r)B[o+x]=1}
+    last=1e9;for(let x=W-1;x>=0;x--){if(A[o+x])last=x;if(last-x<=r)B[o+x]=1}}
+  for(let x=0;x<W;x++){let last=-1e9;
+    for(let y=0;y<H;y++){if(B[y*W+x])last=y;if(y-last<=r)D[y*W+x]=1}
+    last=1e9;for(let y=H-1;y>=0;y--){if(B[y*W+x])last=y;if(last-y<=r)D[y*W+x]=1}}
+  return D;
+}
+function flatten(d,ld,W,H,gap){
+  const N=W*H;let bar=new Uint8Array(N);
+  for(let p=0,i=0;p<N;p++,i+=4)if(.299*ld[i]+.587*ld[i+1]+.114*ld[i+2]<170)bar[p]=1;
+  bar=dilate(bar,W,H,gap);
+  const lab=new Int32Array(N),st=new Int32Array(N),mR=[0],mG=[0],mB=[0];let R=0;
+  for(let p=0;p<N;p++){
+    if(bar[p]||lab[p])continue;
+    R++;let sp=0,n=0,sr=0,sg=0,sb=0;st[sp++]=p;lab[p]=R;
+    while(sp){
+      const q=st[--sp],i=q*4,x=q%W;n++;sr+=d[i];sg+=d[i+1];sb+=d[i+2];
+      if(x>0&&!bar[q-1]&&!lab[q-1]){lab[q-1]=R;st[sp++]=q-1}
+      if(x<W-1&&!bar[q+1]&&!lab[q+1]){lab[q+1]=R;st[sp++]=q+1}
+      if(q>=W&&!bar[q-W]&&!lab[q-W]){lab[q-W]=R;st[sp++]=q-W}
+      if(q<N-W&&!bar[q+W]&&!lab[q+W]){lab[q+W]=R;st[sp++]=q+W}
+    }
+    mR.push(sr/n);mG.push(sg/n);mB.push(sb/n);
+  }
+  // dominant colour per area (sampled grid; tiny areas fall back to their mean)
+  const step=Math.max(1,Math.round(Math.max(W,H)/2048)),M=new Map(),aR=[],aG=[],aB=[],aN=[],bestN=new Uint32Array(R+1),bestJ=new Int32Array(R+1);
+  for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){
+    const p=y*W+x,L=lab[p];if(!L)continue;const i=p*4;
+    const k=L*4096+((d[i]>>4)<<8|(d[i+1]>>4)<<4|d[i+2]>>4);
+    let j=M.get(k);if(j===undefined){j=aN.length;M.set(k,j);aR.push(0);aG.push(0);aB.push(0);aN.push(0)}
+    aR[j]+=d[i];aG[j]+=d[i+1];aB[j]+=d[i+2];const c=++aN[j];if(c>bestN[L]){bestN[L]=c;bestJ[L]=j}
+  }
+  const cR=new Uint8ClampedArray(R+1),cG=new Uint8ClampedArray(R+1),cB=new Uint8ClampedArray(R+1);
+  for(let L=1;L<=R;L++){if(bestN[L]){const j=bestJ[L];cR[L]=aR[j]/aN[j];cG[L]=aG[j]/aN[j];cB[L]=aB[j]/aN[j]}else{cR[L]=mR[L];cG[L]=mG[L];cB[L]=mB[L]}}
+  // walls: take the label of a neighbouring area (forward + backward sweeps)
+  for(let k=0;k<3;k++){
+    for(let p=0;p<N;p++)if(!lab[p]){const x=p%W;lab[p]=(x>0&&lab[p-1])||(p>=W&&lab[p-W])||0}
+    for(let p=N-1;p>=0;p--)if(!lab[p]){const x=p%W;lab[p]=(x<W-1&&lab[p+1])||(p<N-W&&lab[p+W])||0}
+  }
+  for(let p=0,i=0;p<N;p++,i+=4){const L=lab[p];if(L){d[i]=cR[L];d[i+1]=cG[L];d[i+2]=cB[L]}d[i+3]=255}
+  return R;
+}
+/* colour layer = AI image minus the line art: pixels under the uploaded lines (and the AI's own dark strokes just next to them,
+   in case it drew them a little off) are removed and refilled from the surrounding colour, ring by ring, so gradients survive */
+function unline(d,ld,W,H,gap,u){
+  const N=W*H,ours=new Uint8Array(N);
+  for(let p=0,i=0;p<N;p++,i+=4)if(.299*ld[i]+.587*ld[i+1]+.114*ld[i+2]<170)ours[p]=1;
+  const bar=dilate(ours,W,H,Math.max(1,gap)),near=dilate(ours,W,H,gap+Math.round(4*u));
+  for(let p=0,i=0;p<N;p++,i+=4)if(!bar[p]&&near[p]&&.299*d[i]+.587*d[i+1]+.114*d[i+2]<170)bar[p]=1;
+  const bar2=dilate(bar,W,H,1);for(let p=0;p<N;p++)if(near[p])bar[p]=bar2[p];   // + their soft edge
+  const known=new Uint8Array(N),queued=new Uint8Array(N);let front=[];
+  for(let p=0;p<N;p++)known[p]=bar[p]?0:1;
+  const nb=(p,f)=>{const x=p%W;if(x>0)f(p-1);if(x<W-1)f(p+1);if(p>=W)f(p-W);if(p<N-W)f(p+W)};
+  for(let p=0;p<N;p++)if(!known[p]){let k=0;nb(p,q=>{if(known[q])k=1});if(k){front.push(p);queued[p]=1}}
+  while(front.length){
+    const val=new Float32Array(front.length*3);
+    front.forEach((p,j)=>{let r=0,g=0,b=0,n=0;nb(p,q=>{if(known[q]){const i=q*4;r+=d[i];g+=d[i+1];b+=d[i+2];n++}});
+      if(n){val[j*3]=r/n;val[j*3+1]=g/n;val[j*3+2]=b/n}});
+    front.forEach((p,j)=>{const i=p*4;d[i]=val[j*3];d[i+1]=val[j*3+1];d[i+2]=val[j*3+2];known[p]=1});
+    const next=[];front.forEach(p=>nb(p,q=>{if(!known[q]&&!queued[q]){queued[q]=1;next.push(q)}}));front=next;
+  }
+  for(let p=0;p<N;p++)d[p*4+3]=255;
+}
+function loadImg(src){return new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>bad(new Error(T("图片读不出来：")+"result"));im.src=src})}
+/* → {W,H,fill,line}: fill = colour layer, line = the uploaded line art on white at the same size */
+/* The AI result is not pixel-exact with the line art: Nano Banana / FLUX only take a ratio and return their own sizes
+   (e.g. 4:3 → 1184×864), and edit models drift a few px. Find x/y scale + offset that put the AI's dark strokes on the
+   uploaded lines (chamfer distance, coordinate descent), in normalised coords: ai = s·line + t. */
+function registerAI(im,lineCv){
+  const M=640,lw=lineCv.width,lh=lineCv.height,k=Math.min(1,M/Math.max(lw,lh)),w=Math.round(lw*k),h=Math.round(lh*k),N=w*h;
+  const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true});
+  g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(lineCv,0,0,w,h);let d=g.getImageData(0,0,w,h).data;
+  const DT=new Float32Array(N),BIG=1e6;
+  for(let p=0;p<N;p++)DT[p]=.299*d[p*4]+.587*d[p*4+1]+.114*d[p*4+2]<170?0:BIG;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;let v=DT[p];               // two-pass chamfer (1, 1.4)
+    if(x>0)v=Math.min(v,DT[p-1]+1);if(y>0){v=Math.min(v,DT[p-w]+1);if(x>0)v=Math.min(v,DT[p-w-1]+1.4);if(x<w-1)v=Math.min(v,DT[p-w+1]+1.4)}DT[p]=v}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const p=y*w+x;let v=DT[p];
+    if(x<w-1)v=Math.min(v,DT[p+1]+1);if(y<h-1){v=Math.min(v,DT[p+w]+1);if(x<w-1)v=Math.min(v,DT[p+w+1]+1.4);if(x>0)v=Math.min(v,DT[p+w-1]+1.4)}DT[p]=v}
+  g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);d=g.getImageData(0,0,w,h).data;      // AI image stretched to the same frame
+  let pts=[];for(let p=0;p<N;p++)if(.299*d[p*4]+.587*d[p*4+1]+.114*d[p*4+2]<110)pts.push(p);
+  if(pts.length<50)return {sx:1,sy:1,tx:0,ty:0,ok:false};
+  const step=Math.max(1,Math.floor(pts.length/5000));pts=pts.filter((_,i)=>i%step===0);
+  const U=new Float32Array(pts.length),V=new Float32Array(pts.length);pts.forEach((p,i)=>{U[i]=(p%w+.5)/w;V[i]=(Math.floor(p/w)+.5)/h});
+  const CAP=12*w/640;
+  // P = [sx, sy, cx, cy]: scale about the centre + shift, so scale and shift don't fight each other
+  const cost=P=>{let s=0;for(let i=0;i<U.length;i++){const x=Math.round(((U[i]-.5-P[2])/P[0]+.5)*w-.5),y=Math.round(((V[i]-.5-P[3])/P[1]+.5)*h-.5);
+    s+=x<0||y<0||x>=w||y>=h?CAP:Math.min(CAP,DT[y*w+x])}return s/U.length};
+  let P=[1,1,0,0],best=cost(P);const c0=best;
+  for(const k of [1,0.96,0.92,0.88,0.84,1.04])                                    // coarse grid: models sometimes shrink the drawing onto a "page"
+    for(let a=-0.06;a<=0.0601;a+=0.0025)for(let b=-0.06;b<=0.0601;b+=0.0025){const Q=[k,k,a,b],cc=cost(Q);if(cc<best){best=cc;P=Q}}
+  for(const st of [0.01,0.005,0.0025,0.0012,0.0006,0.0003]){
+    let imp=true,guard=0;
+    while(imp&&guard++<60){imp=false;
+      const moves=[];for(let i=0;i<4;i++)for(const sg of [1,-1]){const Q=P.slice();Q[i]+=sg*st;moves.push(Q)}
+      for(const sg of [1,-1])for(const sh of [1,-1]){const Q=P.slice();Q[0]+=sg*st;Q[2]+=sh*st/2;moves.push(Q);const R=P.slice();R[1]+=sg*st;R[3]+=sh*st/2;moves.push(R)}
+      for(const Q of moves){
+        if(Q[0]<.78||Q[0]>1.12||Q[1]<.78||Q[1]>1.12||Math.abs(Q[2])>.12||Math.abs(Q[3])>.12)continue;
+        const cc=cost(Q);if(cc<best-1e-5){best=cc;P=Q;imp=true}}}
+  }
+  if(!(best<c0))P=[1,1,0,0];
+  return {sx:P[0],sy:P[1],tx:.5-.5*P[0]+P[2],ty:.5-.5*P[1]+P[3],ok:true,c0,c1:best};
+}
+async function colorLayers(r,maxSide){
+  const o=C.color,key=[maxSide,o.flat,o.gap,o.align].join();
+  r.lc=r.lc||{};if(r.lc[key])return r.lc[key];
+  const im=r.im||(r.im=await loadImg(r.src));
+  // output in the LINE ART's frame (the exact ratio that was sent), not the model's pixel size
+  const nw=r.lineCv.width,nh=r.lineCv.height,sc=Math.min(1,(maxSide||1e9)/Math.max(nw,nh));
+  const W=Math.max(1,Math.round(nw*sc)),H=Math.max(1,Math.round(nh*sc));
+  if(o.align&&!r.reg){await sleep(0);r.reg=registerAI(im,r.lineCv)}
+  const R=o.align&&r.reg?r.reg:{sx:1,sy:1,tx:0,ty:0};
+  const line=document.createElement("canvas");line.width=W;line.height=H;
+  const lg=line.getContext("2d",{willReadFrequently:true});lg.fillStyle="#fff";lg.fillRect(0,0,W,H);lg.imageSmoothingQuality="high";lg.drawImage(r.lineCv,0,0,W,H);
+  const fill=document.createElement("canvas");fill.width=W;fill.height=H;
+  const fg=fill.getContext("2d",{willReadFrequently:true});fg.fillStyle="#fff";fg.fillRect(0,0,W,H);fg.imageSmoothingQuality="high";
+  fg.drawImage(im,0,0,W,H);                                                         // plain stretch first = colour for any edge the shift uncovers
+  if(R.sx!==1||R.sy!==1||R.tx||R.ty)fg.drawImage(im,-R.tx/R.sx*W,-R.ty/R.sy*H,W/R.sx,H/R.sy);
+  {
+    await sleep(0);
+    const id=fg.getImageData(0,0,W,H),ld=lg.getImageData(0,0,W,H).data,u=Math.max(W,H)/1024,gp=Math.round(o.gap*u);
+    unline(id.data,ld,W,H,gp,u);                       // always: AI image minus the line art
+    if(o.flat)flatten(id.data,ld,W,H,gp);              // optional: one colour per area
+    fg.putImageData(id,0,0);
+  }
+  const L={key,W,H,fill,line};r.lc[key]=L;return L;
+}
+function mixLayers(L,lock){
+  const cv=document.createElement("canvas");cv.width=L.W;cv.height=L.H;
+  const g=cv.getContext("2d");g.drawImage(L.fill,0,0);
+  if(lock){g.globalCompositeOperation="multiply";g.drawImage(L.line,0,0);g.globalCompositeOperation="source-over"}
+  return cv;
+}
+const lineLayer=L=>inkify(L.line,{color:"#000000",thick:0,wobble:0,press:0,grain:0});
+/* minimal layered PSD (8-bit RGB, raw channels): layer "color" (opaque) + layer "line" (transparent), plus the merged image */
+function makePsd(W,H,layers,merged){
+  const parts=[],u8=n=>parts.push(new Uint8Array([n&255])),u16=n=>parts.push(new Uint8Array([n>>8&255,n&255])),
+    u32=n=>parts.push(new Uint8Array([n>>>24&255,n>>>16&255,n>>>8&255,n&255])),str=t=>parts.push(new TextEncoder().encode(t)),raw=a=>parts.push(a);
+  const N=W*H,chan=(d,c)=>{const o=new Uint8Array(N);for(let p=0;p<N;p++)o[p]=d[p*4+c];return o};
+  str("8BPS");u16(1);raw(new Uint8Array(6));u16(3);u32(H);u32(W);u16(8);u16(3);u32(0);u32(0);
+  const names=layers.map(l=>{const b=new TextEncoder().encode(l.name),len=Math.ceil((b.length+1)/4)*4,o=new Uint8Array(len);o[0]=b.length;o.set(b,1);return o});
+  let recLen=0;names.forEach(nm=>recLen+=16+2+4*6+4+4+4+4+4+4+nm.length);
+  const dataLen=layers.length*4*(2+N);
+  let infoLen=2+recLen+dataLen;if(infoLen%2)infoLen++;
+  u32(4+infoLen+4);u32(infoLen);u16(layers.length);
+  layers.forEach((l,k)=>{
+    u32(0);u32(0);u32(H);u32(W);u16(4);
+    [-1,0,1,2].forEach(id=>{u16(id&0xffff);u32(2+N)});
+    str("8BIM");str("norm");u8(255);u8(0);u8(0);u8(0);
+    u32(4+4+names[k].length);u32(0);u32(0);raw(names[k]);
+  });
+  layers.forEach(l=>[3,0,1,2].forEach(c=>{u16(0);raw(chan(l.data,c))}));
+  if((2+recLen+dataLen)%2)u8(0);
+  u32(0);
+  u16(0);[0,1,2].forEach(c=>raw(chan(merged,c)));
+  return new Blob(parts,{type:"image/vnd.adobe.photoshop"});
+}
+function saveBlob(b,name){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const stamp=()=>new Date().toISOString().slice(0,19).replace(/[-:T]/g,"");
+const cvBlob=cv=>new Promise(ok=>cv.toBlob(ok,"image/png"));
+async function colorDownload(kind){
+  const r=S.results[S.cur];if(!r||!r.readable||r.page!=="color")return;
+  setStatus(T("处理中…"));$("busy").hidden=false;$("busyT").textContent=T("处理中…");
+  try{
+    const L=await colorLayers(r,0),base=`color_${r.meta.prov}_${L.W}x${L.H}_${stamp()}`;
+    if(kind==="fill")saveBlob(await cvBlob(L.fill),base+"_color.png");
+    else if(kind==="line")saveBlob(await cvBlob(lineLayer(L)),base+"_line.png");
+    else if(kind==="mix")saveBlob(await cvBlob(mixLayers(L,C.color.lock)),base+".png");
+    else{
+      const gd=cv=>cv.getContext("2d").getImageData(0,0,L.W,L.H).data;
+      saveBlob(makePsd(L.W,L.H,[{name:"color",data:gd(L.fill)},{name:"line",data:gd(lineLayer(L))}],gd(mixLayers(L,true))),base+".psd");
+    }
+    setStatus(T("完成"));
+  }catch(e){showErr(e.message||String(e));setStatus(T("失败"),true)}
+  finally{$("busy").hidden=true}
+}
+$("dlFill").onclick=()=>colorDownload("fill");
+$("dlLine").onclick=()=>colorDownload("line");
+$("dlPsd").onclick=()=>colorDownload("psd");
+/* line page → colour page: the current line art becomes ① */
+$("toColor").onclick=async()=>{
+  const r=S.results[S.cur];if(!r||!r.readable)return;
+  try{const im=await loadImg(r.src);
+    swapHist("color");setItem("line",{img:im,url:r.src,w:im.naturalWidth,h:im.naturalHeight,name:"lineart.png",keep:true});
+    syncPage();syncPlaceUI();renderSlots();renderRatios();renderHist();renderResult();refresh();
+  }catch(e){showErr(e.message)}
+};
+
+/* white → transparent: alpha from darkness, lines pure black; grey pencil strokes become semi-transparent */
+$("dlT").onclick=()=>{
+  const r=S.results[S.cur];if(!r||!r.readable)return;
+  const im=new Image();
+  im.onload=()=>{
+    setStatus(T("处理中…"));
+    const cv=inkify(im,C.post);                            // full resolution, same settings as the preview
+    setStatus(T("完成"));
+    cv.toBlob(b=>{
+      const a=document.createElement("a");a.href=URL.createObjectURL(b);
+      a.download=`lineart_${r.meta.prov}_${r.w}x${r.h}_${new Date().toISOString().slice(0,19).replace(/[-:T]/g,"")}_transparent.png`;
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    },"image/png");
+  };
+  im.src=r.src;
+};
+$("dl").onclick=()=>{
+  const r=S.results[S.cur];if(!r)return;
+  if(r.page==="color"&&r.readable&&C.color.view!=="raw")return colorDownload(C.color.view==="fill"?"fill":"mix");
+  const ext=/^data:image\/(jpe?g)/.test(r.src)?"jpg":"png";
+  const name=`lineart_${r.meta.prov}_${r.w}x${r.h}_${new Date().toISOString().slice(0,19).replace(/[-:T]/g,"")}.${ext}`;
+  if(!r.readable){window.open(r.src,"_blank","noopener");return}
+  const a=document.createElement("a");a.href=r.src;a.download=name;document.body.appendChild(a);a.click();a.remove();
+};
+$("go").onclick=generate;
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")generate()});
+
+/* ---------- boot ---------- */
+(function boot(){
+  LANG=C.lang||(/^ko/i.test(navigator.language)?"ko":/^zh/i.test(navigator.language)?"zh":"en");
+  $("lang").value=LANG;
+  if(C.theme)document.documentElement.dataset.theme=C.theme;
+  $("remember").checked=C.remember;syncProxyUI();
+  syncPage();translatePage();fillStyles();syncPlaceUI();fillPresets();syncPostUI();renderRatios();renderSlots();renderProv();
+  setStatus(T("就绪"));refresh();
+})();
+</script>
+</body>
+</html>
