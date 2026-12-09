@@ -575,6 +575,9 @@ const I18N={
 "找不到这个模型 ID。在「模型」里换一个，或选「自定义…」填控制台里显示的模型 ID。":["Model ID not found. Pick another model, or choose “Custom…” and enter the ID shown in the console.", "모델 ID를 찾을 수 없습니다. 다른 모델을 고르거나 「직접 입력…」에 콘솔에 표시된 모델 ID를 넣으세요."],
 "服务器回了内容，但不完整或不是 JSON（收到 ":["The server answered, but the reply is incomplete or not JSON (received ", "서버가 응답했지만 내용이 불완전하거나 JSON이 아닙니다(받은 크기 "],
 " 字节）。多半是中转代理把返回截断了：请老师把路由器上的代理更新到最新版（重新运行 proxy/install.sh）；或在「高级：跨域代理」里换一个代理再试。":[" bytes). Most likely the relay cut it short: update the proxy on the router (run proxy/install.sh again), or pick another relay under “Advanced: CORS proxy”.", " 바이트). 대부분 중계 프록시가 응답을 잘랐기 때문입니다. 공유기의 프록시를 최신으로 업데이트(proxy/install.sh 다시 실행)하거나 「고급: CORS 프록시」에서 다른 중계를 고르세요."],
+"FLUX 版（简短、正面描述）":["FLUX version (short, positive wording)", "FLUX용 (짧고 긍정형 서술)"],
+"即梦版（中文、图1/图2）":["Seedream version (Chinese, 图1/图2)", "Seedream용 (중국어, 图1/图2)"],
+"Nano Banana 版（完整英文描述）":["Nano Banana version (full English description)", "Nano Banana용 (자세한 영어 서술)"],
 "自定义…":["Custom…","직접 입력…"],
 "填模型 ID":["Model ID","모델 ID 입력"],
 "在本机记住 Key":["Remember key here","이 PC에 키 기억"],
@@ -1169,8 +1172,119 @@ function syncPoseTxt(){
   $("poseTxtReset").hidden=!S.poseTxtManual;
 }
 const twoStep=()=>C.two&&charFirstOn();
+/* ---------- prompts per provider ----------
+   Nano Banana (Gemini): full descriptive English (autoPrompt / colorPrompt / linePrompt below).
+   FLUX 3.x: short, direct edit instructions, mostly positive wording (it follows "do X" better than long "no X" lists).
+   Seedream: Chinese, images as 图1/图2, kept compact (Ark recommends short prompts). */
+const capF=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function lineCtx(){
+  const st=STYLES.find(x=>x[0]===C.style)||STYLES[0],nR=S.refs.length;
+  const mode=textPose()?"text":sendSkel()?"skel":nR?C.follow:"sketch",charFirst=charFirstOn();
+  const sk=charFirst?nR+1:1,r0=charFirst?1:2,r1=r0+nR-1,sI=mode==="text"&&!S.sketch?nR+1:nR+2;
+  return {st,nR,mode,sk,r0,r1,sI,hasS:!!S.style,two:twoStep(),ex:$("extra").value.trim(),
+    pose:mode==="text"?($("poseTxt").value.trim()||describePose()):""};
+}
+function linePromptFlux(c){
+  const im=n=>"image "+n,refs=c.nR===1?im(c.r0):c.nR===2?`images ${c.r0} and ${c.r1}`:`images ${c.r0}-${c.r1}`,sk=im(c.sk),L=[];
+  const style=c.st[0]==="ref"?`line art in the same drawing style as ${refs}`:(c.st[2]||"clean line art");
+  const keep=`The character keeps the exact design from ${refs}: head shape, face, eyes, hairstyle, body shape, head-to-body ratio and outfit.`;
+  const lines="Crisp black lines on pure white, line only, open white inside every shape.";
+  const fin=c.two?`Same art style and colours as ${refs}, on a plain white background.`:`Render it as ${style}. ${lines}`;
+  if(c.mode==="text"){
+    L.push(`Draw one full-body figure${c.nR?" of the character from "+refs:""} in this pose: ${c.pose}`);
+    if(S.sketch)L.push(`${capF(sk)} is only a rough hint for the pose and placement; the head, face, proportions and body come from ${c.nR?refs:"natural anatomy"}.`);
+    L.push("Natural, correct anatomy.");if(c.nR)L.push(keep);L.push(fin);
+  }else if(c.mode==="skel"){
+    L.push(`${capF(sk)} is an OpenPose skeleton that gives the pose, camera angle and placement.`);
+    L.push(`Draw one full-body figure${c.nR?" of the character from "+refs:""} in exactly this pose, position and size, with ${c.nR?"the character's own proportions":"natural proportions"} and correct anatomy. Only the character appears, on plain white.`);
+    if(c.nR)L.push(keep);L.push(fin);
+  }else if(c.mode==="sketch"){
+    L.push(`Turn ${sk} into finished ${style}.`);
+    L.push("Same composition, pose, framing and proportions: every figure and object stays in place at the same size. Smooth out anatomy mistakes while keeping the pose.");
+    if(c.nR)L.push(`Face, hairstyle, costume and accessories from ${refs}.`);
+    L.push("Only the drawing itself is kept: guide lines, arrows, colour marks and grey paper are left out.");
+    L.push(lines);
+  }else{
+    L.push(`${capF(refs)}: the character design. ${capF(sk)}: a rough mannequin that shows only the pose.`);
+    L.push(`Draw one full-body figure of this character in the pose, gesture and camera angle of ${sk}, placed where the mannequin is.`);
+    L.push(keep+" Natural, correct anatomy for this character.");
+    L.push(fin);
+  }
+  if(c.hasS&&!c.two)L.push(`Line weight and inking style like ${im(c.sI)}.`);
+  if(c.ex)L.push(c.ex);
+  return L.join("\n");
+}
+function linePromptZh(c){
+  const im=n=>"图"+n,refs=c.nR===1?im(c.r0):c.nR===2?`图${c.r0}和图${c.r1}`:`图${c.r0}到图${c.r1}`,sk=im(c.sk),L=[];
+  const style=c.st[0]==="ref"?`和${refs}同一画风的线稿（五官画法、眼睛形状、头身比、体型、线条质感都一样）`:c.st[0]==="none"?"线稿":`${c.st[1]}风格的线稿`;
+  const keep=`严格保持${refs}的角色设计：头型、脸、眼睛、发型、胖瘦、头身比、服装和所有特征。`;
+  const fin=c.two?`画风和配色与${refs}一致，纯白背景，无文字。`:`画成${style}。`;
+  const ignore=`忽略${sk}里的辅助线、箭头、颜色标记、腮红和灰色纸底。`;
+  if(c.mode==="text"){
+    if(c.nR)L.push(`${refs}是角色设定（可能含多个角度）。`);
+    L.push(`画${c.nR?"这个角色的":""}一个全身像，姿势（英文描述）：${c.pose}`);
+    if(S.sketch)L.push(`${sk}只是粗略、低优先级的姿势和位置提示：不要描它的线，它的头、脸、比例和体型都粗糙且有错，什么都别取。`+(c.nR?`和${refs}冲突时以${refs}为准。`:""));
+    L.push("人体结构正确自然。");if(c.nR)L.push(keep);L.push(fin);
+  }else if(c.mode==="skel"){
+    L.push(`${sk}是标准 OpenPose 骨架（黑底彩色线和点），不是画，只决定姿势、镜头角度和人物位置。`+(c.nR?`它的比例不是角色的：头大小、头身比、四肢长度和身宽都按${refs}。`:""));
+    L.push(`画${c.nR?refs+"中这个角色的":""}一个全身像，姿势、位置、大小与骨架一致，结构正确。不要画出骨架、彩色线或黑底。`);
+    if(c.nR)L.push(keep);L.push(fin);
+  }else if(c.mode==="sketch"){
+    L.push(`把草稿${sk}重画成完成的${style}。`+(c.nR?`${refs}是角色参考。`:""));
+    L.push(`构图、姿势、取景、比例不变，每个人物和物体的位置大小不变；修正明显的人体结构错误。`);
+    if(c.nR)L.push(`脸、发型、服装和配饰按${refs}。`);
+    L.push(ignore);
+  }else{
+    L.push(`${refs}是角色设定（可能含多个角度）。${sk}只是姿势参考：一个没有真实头脸、头发、衣服和体型的人偶。`);
+    L.push(`画这个角色的一个全身像，姿势、动作、镜头角度按${sk}，位置大致在人偶处。`);
+    L.push(keep+"除了姿势，人偶的任何形状都不要。");
+    L.push(`${sk}可能模糊、有画错：只读整体动作，四肢长度、关节方向、手和透视按正确结构画，不要照抄。`);
+    L.push(ignore);L.push(fin);
+  }
+  if(c.hasS&&!c.two)L.push(`线条粗细和描线风格参考${im(c.sI)}，不用它的内容。`);
+  if(!c.two)L.push("不裁切、不缩放、不加边框。输出纯白底黑色线稿：不上色，无灰色填充、阴影、网点、文字和水印。");
+  if(c.ex)L.push("补充要求："+c.ex);
+  return L.join("\n");
+}
+/* step 2 of the two-step mode */
+function tracePromptFor(prov,hasStyle){
+  const st=STYLES.find(x=>x[0]===C.style)||STYLES[0];
+  if(prov==="flux"){
+    const style=C.style==="ref"||!st[2]?"clean line art in the same drawing style as image 1":st[2];
+    return `Trace image 1 as ${style}: the same shapes, proportions, face, hair, clothing details and position for everything.`+(hasStyle?" Line weight and inking style like image 2.":"")+" Crisp black lines on pure white, line only.";
+  }
+  const style=C.style==="ref"||!st[2]?"和图1同一画风的干净线稿":`${st[1]}风格的线稿`;
+  return `把图1描成${style}。忠实描线：所有形状、比例、五官、发型、服装细节和位置大小都不变，不重新设计、不移动、不添加。`+(hasStyle?"线条粗细和描线风格参考图2，不用它的内容。":"")+"输出纯白底黑色线稿：不上色，无灰色填充、阴影、网点、文字和水印。";
+}
+function colorPromptFor(prov){
+  const nS=S.cstyle.length,bI=nS+2,o=C.color,ex=$("extra").value.trim(),L=[];
+  if(prov==="flux"){
+    const sty=nS===1?"image 2":"images 2 and 3";
+    L.push("Colour image 1. Every line of image 1 stays exactly as drawn, and the drawing fills the canvas edge to edge at the same size and position.");
+    L.push(o.range==="bg"?"Colour only the background and scenery; every character, person and animal stays white inside their outlines.":"Colour the characters and the background.");
+    L.push("Fill each area between the lines completely, right up to the lines.");
+    if(o.flatP)L.push("Flat cel colours: one solid, evenly lit colour per area.");
+    if(nS)L.push(`Palette and colouring style like ${sty}, taking only its colours, not its content.`);
+    if(S.blocks)L.push(`Image ${bI} is a rough colour guide on the same canvas: each area of image 1 takes the colour at the same spot in image ${bI}, with borders always following the lines of image 1.`);
+    if(ex)L.push(ex);
+    return L.join("\n");
+  }
+  const sty=nS===1?"图2":"图2和图3";
+  L.push("给图1上色。线稿固定：每根线的位置、形状、粗细都不变，不增删、不重画、不移动，构图不变。");
+  L.push("输出就是上了色的图1，边到边铺满同一画布，大小位置不变：不缩小，不画成纸上的画，不加边框、白边、阴影，不裁切、不旋转。");
+  L.push(o.range==="bg"?"只给背景和场景上色（天空、地面、墙、建筑、植物、物体）；人物、动物和衣服都不上色，轮廓内保持纯白。":"人物和背景都上色。");
+  L.push("线与线之间的每个区域都完整填满，填到线边，不出线。");
+  if(o.flatP)L.push("只用平涂：每个区域一个纯色，不要渐变、光照、明暗、阴影、高光、发光和纹理。");
+  if(nS)L.push(`${sty}只参考上色风格：配色、饱和度、明度；不照搬它画的内容`+(o.flatP?"，也不学它的光影。":"。"));
+  if(S.blocks)L.push(`图${bI}是同一画布上随手涂的粗略色块：图1每个区域用图${bI}同一位置的颜色；色块会涂出线，只取颜色，边界一律按图1的线。`+(nS?`颜色以图${bI}为准，优先于${sty}。`:""));
+  L.push("无文字、签名和水印。");
+  if(ex)L.push("补充要求："+ex);
+  return L.join("\n");
+}
+const promptFlavour=()=>({flux:"FLUX 版（简短、正面描述）",seedream:"即梦版（中文、图1/图2）",gemini:"Nano Banana 版（完整英文描述）"})[C.prov];
 /* colour page: image 1 = line art (fixed), then colouring-style refs, then the rough colour blocks */
 function colorPrompt(){
+  if(C.prov!=="gemini")return colorPromptFor(C.prov);
   const nS=S.cstyle.length,bI=nS+2,o=C.color,ex=$("extra").value.trim();
   const sty=nS===1?"Image 2":`Images 2-${nS+1}`;
   const L=["Image 1 is finished line art. Colour it."];
@@ -1188,6 +1302,8 @@ function colorPrompt(){
 }
 function autoPrompt(){
   if(isColor())return colorPrompt();
+  if(C.prov==="flux")return linePromptFlux(lineCtx());
+  if(C.prov==="seedream")return linePromptZh(lineCtx());
   const st=STYLES.find(x=>x[0]===C.style)||STYLES[0],style=st[2]||"line art";
   const nR=S.refs.length,hasS=!!S.style,mode=textPose()?"text":sendSkel()?"skel":nR?C.follow:"sketch";
   const charFirst=charFirstOn();
@@ -1234,6 +1350,7 @@ function autoPrompt(){
 }
 /* step 2 of the two-step mode: trace the posed character into line art, changing nothing */
 function linePrompt(hasStyle){
+  if(C.prov!=="gemini")return tracePromptFor(C.prov,hasStyle);
   const st=STYLES.find(x=>x[0]===C.style)||STYLES[0];
   const style=C.style==="ref"||!st[2]?"clean line art in the same drawing style as Image 1":st[2];
   const L=[`Convert Image 1 into ${style}.`,
@@ -1244,7 +1361,7 @@ function linePrompt(hasStyle){
 }
 function syncPrompt(){
   if(!S.promptManual)$("prompt").value=autoPrompt();
-  $("promptState").textContent=T(S.promptManual?"已手动修改，不再自动更新":"自动生成");
+  $("promptState").textContent=T(S.promptManual?"已手动修改，不再自动更新":"自动生成")+(S.promptManual?"":" · "+T(promptFlavour()));
   $("promptReset").hidden=!S.promptManual;
 }
 $("prompt").addEventListener("input",()=>{S.promptManual=true;syncPrompt()});
