@@ -354,6 +354,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;
     <section class="group">
       <button class="btn primary big" id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg><span class="only-line" data-i="生成线稿">生成线稿</span><span class="only-color" data-i="开始上色">开始上色</span></button>
       <div class="hint" id="goHint" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:8px;gap:6px;align-items:center;flex-wrap:wrap">
+        <button class="btn" id="adPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span data-i="自动保存到文件夹…">自动保存到文件夹…</span></button>
+        <button class="btn ghost" id="adOff" hidden data-i="停用">停用</button>
+        <span class="hint grow" id="adState"></span>
+      </div>
     </section>
   </aside>
 
@@ -591,6 +596,16 @@ const I18N={
 "中转繁忙，排队中…":["Relay busy, waiting in line…", "중계 서버 혼잡, 대기 중…"],
 "前面约 ":["about ", "앞에 약 "],
 " 个":[" ahead", " 개"],
+"自动保存到文件夹…":["Auto-save to folder…", "폴더에 자동 저장…"],
+"停用":["Turn off", "끄기"],
+"这个浏览器不支持自动保存到文件夹，请用 Chrome 或 Edge。":["This browser can't save into a folder automatically; use Chrome or Edge.", "이 브라우저는 폴더 자동 저장을 지원하지 않습니다. Chrome이나 Edge를 쓰세요."],
+"每次生成后自动把图片存进你选的文件夹。":["After every generation the images go straight into the folder you pick.", "생성할 때마다 고른 폴더에 이미지를 자동으로 저장합니다."],
+"已开启：":["On: ", "켜짐: "],
+"已选「":["Folder “", "폴더 「"],
+"」，点开始时浏览器会问一次是否允许写入。":["” picked; the browser asks once for permission when you start.", "」 선택됨. 시작할 때 브라우저가 쓰기 허용을 한 번 묻습니다."],
+"已自动保存到「":["Saved to “", "저장됨: 「"],
+" 个文件":[" files", "개 파일"],
+"自动保存失败：":["Auto-save failed: ", "자동 저장 실패: "],
 "自定义…":["Custom…","직접 입력…"],
 "填模型 ID":["Model ID","모델 ID 입력"],
 "在本机记住 Key":["Remember key here","이 PC에 키 기억"],
@@ -1662,7 +1677,7 @@ async function generate(){
     if(two){
       const mid=await finish(res,t);
       mid.meta={prov:C.prov,model,w:t.w,h:t.h,time:((Date.now()-t0)/1000).toFixed(1),step:1};
-      S.results.push(mid);S.cur=S.results.length-1;renderResult();renderHist();
+      S.results.push(mid);S.cur=S.results.length-1;renderResult();renderHist();autoSave(mid);
       $("busyT").textContent=T("第 2 步：描成线稿…");setStatus(T("第 2 步：描成线稿…"));
       const src=res.readable?await toJpeg(mid.src):res.src;   // FLUX accepts its own result URL when the page can't read it
       const im2=[src],lb2=["Image 1 (drawing to trace)"];
@@ -1673,7 +1688,7 @@ async function generate(){
     out.meta={prov:C.prov,model,w:t.w,h:t.h,time:((Date.now()-t0)/1000).toFixed(1)};
     S.results.push(out);S.cur=S.results.length-1;
     renderResult();renderHist();
-    setStatus(T("完成")+`  ·  ${out.w}×${out.h}`);
+    setStatus(T("完成")+`  ·  ${out.w}×${out.h}`);autoSave(out);
     if(res.note)showErr(res.note);
   }catch(e){
     showErr(e.message||String(e));setStatus(T("失败"),true);
@@ -1702,7 +1717,7 @@ async function generateColor(key,model){
     out.meta={prov:C.prov,model,w:t.w,h:t.h,time:((Date.now()-t0)/1000).toFixed(1)};
     S.results.push(out);S.cur=S.results.length-1;
     renderResult();renderHist();
-    setStatus(T("完成")+`  ·  ${out.w}×${out.h}`);
+    setStatus(T("完成")+`  ·  ${out.w}×${out.h}`);autoSave(out);
     if(res.note)showErr(res.note+"\n"+T("没有代理读不到 FLUX 的结果，本地平涂和分层用不了。"));
   }catch(e){
     showErr(e.message||String(e));setStatus(T("失败"),true);
@@ -2044,9 +2059,13 @@ function registerAI(im,lineCv){
   }
   return {sx:P[0],sy:P[1],tx:.5-.5*P[0]+P[2],ty:.5-.5*P[1]+P[3],ok:true,c0,c1:best};
 }
-async function colorLayers(r,maxSide){
+function colorLayers(r,maxSide){                      // cached as a promise: preview, auto-save and downloads share one run
   const o=C.color,key=[maxSide,o.flat,o.gap,o.align,o.hole,o.aiLines].join();
-  r.lc=r.lc||{};if(r.lc[key])return r.lc[key];
+  r.lc=r.lc||{};
+  return r.lc[key]||(r.lc[key]=colorLayers0(r,maxSide,key).catch(e=>{delete r.lc[key];throw e}));
+}
+async function colorLayers0(r,maxSide,key){
+  const o=C.color;
   const im=r.im||(r.im=await loadImg(r.src));
   // output in the LINE ART's frame (the exact ratio that was sent), not the model's pixel size
   const nw=r.lineCv.width,nh=r.lineCv.height,sc=Math.min(1,(maxSide||1e9)/Math.max(nw,nh));
@@ -2073,7 +2092,7 @@ async function colorLayers(r,maxSide){
     }
     fg.putImageData(id,0,0);
   }
-  const L={key,W,H,fill,line};r.lc[key]=L;return L;
+  return {key,W,H,fill,line};
 }
 function mixLayers(L,lock){
   const cv=document.createElement("canvas");cv.width=L.W;cv.height=L.H;
@@ -2160,7 +2179,46 @@ $("dl").onclick=()=>{
   if(!r.readable){window.open(r.src,"_blank","noopener");return}
   const a=document.createElement("a");a.href=r.src;a.download=name;document.body.appendChild(a);a.click();a.remove();
 };
-$("go").onclick=generate;
+/* ---------- auto-save: every result is written into a folder the user picked (Chrome / Edge) ---------- */
+const kv={p:null,
+  db(){return this.p||(this.p=new Promise((ok,bad)=>{const r=indexedDB.open("lineart",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)}))},
+  async run(mode,f){const d=await this.db();return new Promise((ok,bad)=>{const t=d.transaction("kv",mode),q=f(t.objectStore("kv"));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>bad(t.error)})},
+  get(k){return this.run("readonly",s=>s.get(k))},set(k,v){return this.run("readwrite",s=>s.put(v,k))},del(k){return this.run("readwrite",s=>s.delete(k))}};
+const adSupported="showDirectoryPicker" in window;
+let adDir=null,adOk=false;
+async function adCheck(ask){                              // the browser asks once per visit; it needs a click, so this runs from the buttons
+  if(!adDir){adOk=false;syncAd();return false}
+  const o={mode:"readwrite"};
+  try{let p=await adDir.queryPermission(o);if(p!=="granted"&&ask)p=await adDir.requestPermission(o);adOk=p==="granted"}catch(e){adOk=false}
+  syncAd();return adOk;
+}
+function syncAd(){
+  if(!adSupported){$("adPick").disabled=true;$("adOff").hidden=true;$("adState").textContent=T("这个浏览器不支持自动保存到文件夹，请用 Chrome 或 Edge。");return}
+  $("adOff").hidden=!adDir;
+  $("adState").textContent=!adDir?T("每次生成后自动把图片存进你选的文件夹。"):adOk?T("已开启：")+adDir.name:T("已选「")+adDir.name+T("」，点开始时浏览器会问一次是否允许写入。");
+}
+$("adPick").onclick=async()=>{
+  try{const d=await showDirectoryPicker({id:"lineart",mode:"readwrite"});adDir=d;try{await kv.set("dir",d)}catch(e){}await adCheck(true)}
+  catch(e){if(e.name!=="AbortError")showErr(e.message||String(e))}
+};
+$("adOff").onclick=async()=>{adDir=null;adOk=false;try{await kv.del("dir")}catch(e){}syncAd()};
+if(adSupported)kv.get("dir").then(d=>{adDir=d||null;return adCheck(false)}).catch(()=>syncAd());else syncAd();
+async function adWrite(name,blob){const fh=await adDir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close()}
+async function autoSave(r){
+  if(!adDir||!adOk||!r||!r.readable)return;
+  try{
+    const m=r.meta||{},base=`${r.page==="color"?"color":"line"}_${m.prov||"ai"}_${m.w}x${m.h}_${stamp()}`+(m.step?"_step1":"");
+    const raw=await (await fetch(r.src)).blob(),ext=/jpe?g/.test(raw.type)?"jpg":/webp/.test(raw.type)?"webp":"png";
+    await adWrite(base+"_ai."+ext,raw);let n=1;
+    if(r.page==="color"){                                 // + the colour layer and the merged picture, as shown
+      const L=await colorLayers(r,0);
+      await adWrite(base+"_color.png",await cvBlob(L.fill));
+      await adWrite(base+".png",await cvBlob(mixLayers(L,C.color.lock)));n=3;
+    }
+    if(!S.busy)setStatus(T("已自动保存到「")+adDir.name+"」 · "+n+T(" 个文件"));
+  }catch(e){showErr(T("自动保存失败：")+(e.message||String(e)))}
+}
+$("go").onclick=async()=>{if(adDir&&!adOk)await adCheck(true);generate()};
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")generate()});
 
 /* ---------- boot ---------- */
