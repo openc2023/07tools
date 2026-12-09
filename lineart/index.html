@@ -357,7 +357,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;
       <div class="row" style="margin-top:8px;gap:6px;align-items:center;flex-wrap:wrap">
         <button class="btn" id="adPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span data-i="自动保存到文件夹…">自动保存到文件夹…</span></button>
         <button class="btn ghost" id="adOff" hidden data-i="停用">停用</button>
-        <span class="hint grow" id="adState"></span>
+        <div class="num" id="adNameWrap" hidden style="flex:1;min-width:120px"><input id="adName" maxlength="40" spellcheck="false" data-ip="文件名（空 = 日期）" placeholder="文件名（空 = 日期）"></div>
+        <span class="hint" id="adState" style="flex-basis:100%"></span>
       </div>
     </section>
   </aside>
@@ -606,6 +607,8 @@ const I18N={
 "已自动保存到「":["Saved to “", "저장됨: 「"],
 " 个文件":[" files", "개 파일"],
 "自动保存失败：":["Auto-save failed: ", "자동 저장 실패: "],
+"文件名（空 = 日期）":["File name (empty = date)", "파일 이름(비우면 날짜)"],
+"命名：":["Names: ", "이름: "],
 "自定义…":["Custom…","직접 입력…"],
 "填模型 ID":["Model ID","모델 ID 입력"],
 "在本机记住 Key":["Remember key here","이 PC에 키 기억"],
@@ -1686,6 +1689,7 @@ async function generate(){
     }
     const out=await finish(res,t);
     out.meta={prov:C.prov,model,w:t.w,h:t.h,time:((Date.now()-t0)/1000).toFixed(1)};
+    if(two&&S.results.length&&S.results[S.results.length-1].meta&&S.results[S.results.length-1].meta.step)out.saveBaseP=S.results[S.results.length-1].saveBaseP;   // same number as step 1
     S.results.push(out);S.cur=S.results.length-1;
     renderResult();renderHist();
     setStatus(T("完成")+`  ·  ${out.w}×${out.h}`);autoSave(out);
@@ -2192,11 +2196,28 @@ async function adCheck(ask){                              // the browser asks on
   try{let p=await adDir.queryPermission(o);if(p!=="granted"&&ask)p=await adDir.requestPermission(o);adOk=p==="granted"}catch(e){adOk=false}
   syncAd();return adOk;
 }
-function syncAd(){
-  if(!adSupported){$("adPick").disabled=true;$("adOff").hidden=true;$("adState").textContent=T("这个浏览器不支持自动保存到文件夹，请用 Chrome 或 Edge。");return}
-  $("adOff").hidden=!adDir;
-  $("adState").textContent=!adDir?T("每次生成后自动把图片存进你选的文件夹。"):adOk?T("已开启：")+adDir.name:T("已选「")+adDir.name+T("」，点开始时浏览器会问一次是否允许写入。");
+/* names: <name>_001, _002 … ; no name → month+day, e.g. 1209_001. Numbers continue from what is already in the folder. */
+const adSafe=t=>(t||"").replace(/[\\/:*?"<>|\u0000-\u001f]+/g,"").replace(/\s+/g," ").trim().slice(0,40);
+const adPrefix=()=>adSafe(C.adName)||(()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")})();
+const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+let adChain=Promise.resolve();                            // one numbering at a time, so two results never take the same number
+function adNext(){
+  const run=async()=>{
+    const pre=adPrefix(),re=new RegExp("^"+reEsc(pre)+"_(\\d+)(?:_[^.]*)?\\.[a-z]+$","i");let max=0;
+    for await(const [name] of adDir.entries()){const m=re.exec(name);if(m)max=Math.max(max,+m[1])}
+    const base=pre+"_"+String(max+1).padStart(3,"0");
+    await adWrite(base+".lock",new Blob([""]));            // reserve the number until the real files are written
+    return base;
+  };
+  const p=adChain.then(run,run);adChain=p.catch(()=>{});return p;
 }
+function syncAd(){
+  if(!adSupported){$("adPick").disabled=true;$("adOff").hidden=true;$("adNameWrap").hidden=true;$("adState").textContent=T("这个浏览器不支持自动保存到文件夹，请用 Chrome 或 Edge。");return}
+  $("adOff").hidden=!adDir;$("adNameWrap").hidden=!adDir;
+  if($("adName").value!==(C.adName||""))$("adName").value=C.adName||"";
+  $("adState").textContent=!adDir?T("每次生成后自动把图片存进你选的文件夹。"):(adOk?T("已开启：")+adDir.name:T("已选「")+adDir.name+T("」，点开始时浏览器会问一次是否允许写入。"))+"  ·  "+T("命名：")+adPrefix()+"_001, _002 …";
+}
+$("adName").addEventListener("input",()=>{C.adName=adSafe($("adName").value);save();syncAd()});
 $("adPick").onclick=async()=>{
   try{const d=await showDirectoryPicker({id:"lineart",mode:"readwrite"});adDir=d;try{await kv.set("dir",d)}catch(e){}await adCheck(true)}
   catch(e){if(e.name!=="AbortError")showErr(e.message||String(e))}
@@ -2204,19 +2225,24 @@ $("adPick").onclick=async()=>{
 $("adOff").onclick=async()=>{adDir=null;adOk=false;try{await kv.del("dir")}catch(e){}syncAd()};
 if(adSupported)kv.get("dir").then(d=>{adDir=d||null;return adCheck(false)}).catch(()=>syncAd());else syncAd();
 async function adWrite(name,blob){const fh=await adDir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close()}
+// files: line page → <base>.png (the AI line art); colour page → <base>.png (merged), <base>_color.png, <base>_ai.png
+// a two-step line result shares the number: <base>_step1.png, then <base>.png
 async function autoSave(r){
   if(!adDir||!adOk||!r||!r.readable)return;
+  let base=null,fresh=false;
   try{
-    const m=r.meta||{},base=`${r.page==="color"?"color":"line"}_${m.prov||"ai"}_${m.w}x${m.h}_${stamp()}`+(m.step?"_step1":"");
+    base=r.saveBase||(r.saveBase=await (r.saveBaseP||(r.saveBaseP=adNext())));fresh=!!r.saveBaseP;
     const raw=await (await fetch(r.src)).blob(),ext=/jpe?g/.test(raw.type)?"jpg":/webp/.test(raw.type)?"webp":"png";
-    await adWrite(base+"_ai."+ext,raw);let n=1;
-    if(r.page==="color"){                                 // + the colour layer and the merged picture, as shown
+    const step=r.meta&&r.meta.step?"_step1":"",names=[];
+    if(r.page==="color"){
       const L=await colorLayers(r,0);
-      await adWrite(base+"_color.png",await cvBlob(L.fill));
-      await adWrite(base+".png",await cvBlob(mixLayers(L,C.color.lock)));n=3;
-    }
-    if(!S.busy)setStatus(T("已自动保存到「")+adDir.name+"」 · "+n+T(" 个文件"));
+      await adWrite(base+".png",await cvBlob(mixLayers(L,C.color.lock)));names.push(base+".png");
+      await adWrite(base+"_color.png",await cvBlob(L.fill));names.push(base+"_color.png");
+      await adWrite(base+"_ai."+ext,raw);names.push(base+"_ai."+ext);
+    }else{await adWrite(base+step+"."+ext,raw);names.push(base+step+"."+ext)}
+    if(!S.busy)setStatus(T("已自动保存到「")+adDir.name+"」 · "+names[0]+(names.length>1?" +"+(names.length-1):""));
   }catch(e){showErr(T("自动保存失败：")+(e.message||String(e)))}
+  finally{if(base&&fresh&&!(r.meta&&r.meta.step))try{await adDir.removeEntry(base+".lock")}catch(e){}}
 }
 $("go").onclick=async()=>{if(adDir&&!adOk)await adCheck(true);generate()};
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")generate()});
