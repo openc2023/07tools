@@ -393,6 +393,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;
         <label class="chk"><input type="checkbox" id="cLock"><span data-i="盖回原线稿">盖回原线稿</span></label>
         <label class="chk"><input type="checkbox" id="cFlat"><span data-i="按线稿分区平涂">按线稿分区平涂</span></label>
         <label class="pill"><span data-i="补缝">补缝</span><input type="range" id="cGap" min="0" max="6" step="1"></label>
+        <label class="pill" title=""><span data-i="线下补色">线下补色</span><span class="num" style="height:22px"><select id="cHole" style="padding:0 4px"></select></span></label>
         <div class="tog" id="cView"><button data-v="mix" data-i="合成">合成</button><button data-v="fill" data-i="色层">色层</button><button data-v="raw" data-i="AI 原图">AI 原图</button></div>
       </div>
       <div class="postbar" id="postbar" hidden>
@@ -578,6 +579,12 @@ const I18N={
 "FLUX 版（简短、正面描述）":["FLUX version (short, positive wording)", "FLUX용 (짧고 긍정형 서술)"],
 "即梦版（中文、图1/图2）":["Seedream version (Chinese, 图1/图2)", "Seedream용 (중국어, 图1/图2)"],
 "Nano Banana 版（完整英文描述）":["Nano Banana version (full English description)", "Nano Banana용 (자세한 영어 서술)"],
+"线下补色":["Under the lines", "선 아래 채색"],
+"不补：线的位置挖空":["None: hollow where the lines are", "없음: 선 자리를 비움"],
+"往里补 1 px":["Fill 1 px inward", "안쪽으로 1px 채움"],
+"往里补 2 px":["Fill 2 px inward", "안쪽으로 2px 채움"],
+"往里补 4 px":["Fill 4 px inward", "안쪽으로 4px 채움"],
+"补满（线下也有颜色）":["Full (colour under the lines too)", "전부 채움(선 아래도 색)"],
 "自定义…":["Custom…","직접 입력…"],
 "填模型 ID":["Model ID","모델 ID 입력"],
 "在本机记住 Key":["Remember key here","이 PC에 키 기억"],
@@ -732,7 +739,7 @@ const C=Object.assign({prov:"seedream",keys:{},models:{},proxy:"",ratio:"3:4",ti
 C.keys=C.keys||{};C.models=C.models||{};
 if(!/^\d+:\d+$/.test(C.ratio))C.ratio="3:4";   // older saves had "auto"
 if(!C.tierPref)C.tierPref="2k";if(C.skStr==null)C.skStr=0.6;if(C.follow!=="sketch")C.follow="char";if(C.two==null)C.two=true;if(C.skBlur==null)C.skBlur=6;C.post=Object.assign({on:true,preset:"clean",color:"#111111",thick:0,wobble:0,press:0,grain:0},C.post||{});delete C.long;delete C.crop;
-C.color=Object.assign({align:true,range:"bg",flatP:true,lock:true,flat:true,gap:2,view:"mix",blk:true},C.color||{});
+C.color=Object.assign({hole:1,align:true,range:"bg",flatP:true,lock:true,flat:true,gap:2,view:"mix",blk:true},C.color||{});
 if(C.page!=="color")C.page="line";
 if(!C.proxyMode)C.proxyMode=C.proxy&&!/proxy\.07s\.link|222\.96\.27\.161/.test(C.proxy)?"custom":"auto";   // older saves: another typed address = custom
 function save(){
@@ -1428,6 +1435,9 @@ function syncColorUI(){
   document.querySelectorAll("#cRange button").forEach(b=>b.classList.toggle("on",b.dataset.r===o.range));
   $("cRangeHint").textContent=T(o.range==="bg"?"人物保持白色，只给背景和场景上色。":"人物和背景一起上色。");
   $("cFlatP").checked=o.flatP;$("cAlign").checked=o.align;
+  if(!$("cHole").options.length||$("cHole").dataset.lang!==LANG){$("cHole").dataset.lang=LANG;
+    $("cHole").innerHTML=[[0,"不补：线的位置挖空"],[1,"往里补 1 px"],[2,"往里补 2 px"],[4,"往里补 4 px"],[-1,"补满（线下也有颜色）"]].map(([v,t])=>`<option value="${v}">${esc(T(t))}</option>`).join("")}
+  $("cHole").value=o.hole;
   const rr=S.results[S.cur],g=rr&&rr.page==="color"&&rr.reg;
   $("cAlignV").textContent=o.align&&g&&rr.lineCv?alignTxt(g,rr.lineCv.width,rr.lineCv.height):"";$("cLock").checked=o.lock;$("cFlat").checked=o.flat;$("cGap").value=o.gap;
   document.querySelectorAll("#cView button").forEach(b=>b.classList.toggle("on",b.dataset.v===o.view));
@@ -1447,6 +1457,7 @@ $("blkOn").onchange=e=>{C.color.blk=e.target.checked;save();drawPreview()};
 let cTimer=0;const cChanged=()=>{save();syncColorUI();clearTimeout(cTimer);cTimer=setTimeout(renderResult,120)};
 $("cLock").onchange=e=>{C.color.lock=e.target.checked;cChanged()};
 $("cAlign").onchange=e=>{C.color.align=e.target.checked;cChanged()};
+$("cHole").onchange=e=>{C.color.hole=+e.target.value;cChanged()};
 const sgn=v=>(v>=0?"+":"−")+Math.abs(v);
 function alignTxt(g,W,H){if(!g.ok)return T("（没找到可对齐的线）");
   const cx=g.tx-.5+.5*g.sx,cy=g.ty-.5+.5*g.sy;          // shift of the centre
@@ -1715,8 +1726,11 @@ function renderResult(){
       $("busy").hidden=false;$("busyT").textContent=T("按线稿分区平涂…");
       colorLayers(r,S.rzHi===r?0:1200).then(L=>{
         if(tok!==S.rtok)return;
-        const c=v==="fill"?mixLayers(L,false):mixLayers(L,C.color.lock);c.className="main";syncColorUI();
-        const ib=box.querySelector(".imgbox");if(ib)ib.prepend(c);
+        let c;
+        if(v==="fill"){c=document.createElement("canvas");c.width=L.W;c.height=L.H;c.getContext("2d").drawImage(L.fill,0,0)}   // transparent holes on a checkerboard
+        else c=mixLayers(L,C.color.lock);
+        c.className="main";syncColorUI();
+        const ib=box.querySelector(".imgbox");if(ib){ib.classList.toggle("checker",v==="fill");ib.prepend(c)}
       }).catch(e=>showErr(e.message)).finally(()=>{if(tok===S.rtok&&!S.busy)$("busy").hidden=true});
     }
     const ov=box.querySelector(".ov");ov.src=r.sketch;ov.hidden=!$("ovOn").checked||!r.readable;ov.style.opacity=$("ovAmt").value/100;
@@ -1975,7 +1989,7 @@ function registerAI(im,lineCv){
   return {sx:P[0],sy:P[1],tx:.5-.5*P[0]+P[2],ty:.5-.5*P[1]+P[3],ok:true,c0,c1:best};
 }
 async function colorLayers(r,maxSide){
-  const o=C.color,key=[maxSide,o.flat,o.gap,o.align].join();
+  const o=C.color,key=[maxSide,o.flat,o.gap,o.align,o.hole].join();
   r.lc=r.lc||{};if(r.lc[key])return r.lc[key];
   const im=r.im||(r.im=await loadImg(r.src));
   // output in the LINE ART's frame (the exact ratio that was sent), not the model's pixel size
@@ -1994,13 +2008,19 @@ async function colorLayers(r,maxSide){
     const id=fg.getImageData(0,0,W,H),ld=lg.getImageData(0,0,W,H).data,u=Math.max(W,H)/1024,gp=Math.round(o.gap*u);
     unline(id.data,ld,W,H,gp,u);                       // always: AI image minus the line art
     if(o.flat)flatten(id.data,ld,W,H,gp);              // optional: one colour per area
+    if(o.hole>=0){                                     // hollow out where the uploaded lines are, shrunk by o.hole px per side
+      const N=W*H,ink=inkMask(ld,N),k=Math.round(o.hole*u),notInk=new Uint8Array(N);
+      for(let p=0;p<N;p++)notInk[p]=ink[p]?0:1;
+      const grown=dilate(notInk,W,H,k);                // erode the line mask by k = grow the outside by k
+      for(let p=0;p<N;p++)if(!grown[p])id.data[p*4+3]=0;
+    }
     fg.putImageData(id,0,0);
   }
   const L={key,W,H,fill,line};r.lc[key]=L;return L;
 }
 function mixLayers(L,lock){
   const cv=document.createElement("canvas");cv.width=L.W;cv.height=L.H;
-  const g=cv.getContext("2d");g.drawImage(L.fill,0,0);
+  const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,L.W,L.H);g.drawImage(L.fill,0,0);   // white shows through hollowed lines
   if(lock){g.globalCompositeOperation="multiply";g.drawImage(L.line,0,0);g.globalCompositeOperation="source-over"}
   return cv;
 }
