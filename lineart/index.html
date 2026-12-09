@@ -1954,38 +1954,75 @@ function loadImg(src){return new Promise((ok,bad)=>{const im=new Image();im.onlo
 /* The AI result is not pixel-exact with the line art: Nano Banana / FLUX only take a ratio and return their own sizes
    (e.g. 4:3 → 1184×864), and edit models drift a few px. Find x/y scale + offset that put the AI's dark strokes on the
    uploaded lines (chamfer distance, coordinate descent), in normalised coords: ai = s·line + t. */
-function registerAI(im,lineCv){
-  const M=640,lw=lineCv.width,lh=lineCv.height,k=Math.min(1,M/Math.max(lw,lh)),w=Math.round(lw*k),h=Math.round(lh*k),N=w*h;
-  const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true});
-  g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(lineCv,0,0,w,h);let d=g.getImageData(0,0,w,h).data;
-  const DT=new Float32Array(N),BIG=1e6,ink=inkMask(d,N);
-  for(let p=0;p<N;p++)DT[p]=ink[p]?0:BIG;
+/* stroke masks for registration, found at high resolution (thin 2K lines survive), then max-pooled to a w×h grid */
+function strokeMaskHi(src,sw,sh,ai){
+  const k=Math.min(1,2048/Math.max(sw,sh)),W=Math.max(1,Math.round(sw*k)),H=Math.max(1,Math.round(sh*k)),N=W*H;
+  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d",{willReadFrequently:true});
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.imageSmoothingQuality="high";g.drawImage(src,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data;
+  if(!ai)return {M:inkMask(d,N),W,H};
+  // AI strokes: clearly darker than their surroundings (box mean, separable sliding sums, edges replicated)
+  const L=new Uint8Array(N);for(let p=0,i=0;p<N;p++,i+=4)L[p]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+  const R=Math.max(2,Math.round(3*Math.max(W,H)/1024)),hs=new Uint32Array(N),M=new Uint8Array(N),cl=(v,n)=>v<0?0:v>=n?n-1:v,A=(2*R+1)*(2*R+1);
+  for(let y=0;y<H;y++){const o=y*W;let t=0;for(let i=-R;i<=R;i++)t+=L[o+cl(i,W)];
+    for(let x=0;x<W;x++){hs[o+x]=t;t+=L[o+cl(x+R+1,W)]-L[o+cl(x-R,W)]}}
+  for(let x=0;x<W;x++){let t=0;for(let i=-R;i<=R;i++)t+=hs[cl(i,H)*W+x];
+    for(let y=0;y<H;y++){const p=y*W+x;if(L[p]<t/A-24||L[p]<60)M[p]=1;t+=hs[cl(y+R+1,H)*W+x]-hs[cl(y-R,H)*W+x]}}
+  return {M,W,H};
+}
+function poolMask(m,w,h){
+  const o=new Uint8Array(w*h),fx=w/m.W,fy=h/m.H;
+  for(let y=0;y<m.H;y++){const oy=Math.min(h-1,Math.floor(y*fy))*w;for(let x=0;x<m.W;x++)if(m.M[y*m.W+x])o[oy+Math.min(w-1,Math.floor(x*fx))]=1}
+  return o;
+}
+function chamfer(ink,w,h){
+  const N=w*h,DT=new Float32Array(N);for(let p=0;p<N;p++)DT[p]=ink[p]?0:1e6;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;let v=DT[p];               // two-pass chamfer (1, 1.4)
     if(x>0)v=Math.min(v,DT[p-1]+1);if(y>0){v=Math.min(v,DT[p-w]+1);if(x>0)v=Math.min(v,DT[p-w-1]+1.4);if(x<w-1)v=Math.min(v,DT[p-w+1]+1.4)}DT[p]=v}
   for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const p=y*w+x;let v=DT[p];
     if(x<w-1)v=Math.min(v,DT[p+1]+1);if(y<h-1){v=Math.min(v,DT[p+w]+1);if(x<w-1)v=Math.min(v,DT[p+w+1]+1.4);if(x>0)v=Math.min(v,DT[p+w-1]+1.4)}DT[p]=v}
-  g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);d=g.getImageData(0,0,w,h).data;      // AI image stretched to the same frame
-  let pts=[];for(let p=0;p<N;p++)if(.299*d[p*4]+.587*d[p*4+1]+.114*d[p*4+2]<110)pts.push(p);
-  if(pts.length<50)return {sx:1,sy:1,tx:0,ty:0,ok:false};
-  const step=Math.max(1,Math.floor(pts.length/5000));pts=pts.filter((_,i)=>i%step===0);
-  const U=new Float32Array(pts.length),V=new Float32Array(pts.length);pts.forEach((p,i)=>{U[i]=(p%w+.5)/w;V[i]=(Math.floor(p/w)+.5)/h});
-  const CAP=12*w/640;
-  // P = [sx, sy, cx, cy]: scale about the centre + shift, so scale and shift don't fight each other
-  const cost=P=>{let s=0;for(let i=0;i<U.length;i++){const x=Math.round(((U[i]-.5-P[2])/P[0]+.5)*w-.5),y=Math.round(((V[i]-.5-P[3])/P[1]+.5)*h-.5);
-    s+=x<0||y<0||x>=w||y>=h?CAP:Math.min(CAP,DT[y*w+x])}return s/U.length};
-  let P=[1,1,0,0],best=cost(P);const c0=best;
+  return DT;
+}
+/* find the scale + shift that puts the AI image's strokes on the line art: coarse at 640 px, then refined near full resolution */
+function registerAI(im,lineCv){
+  const lw=lineCv.width,lh=lineCv.height,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+  const lm=strokeMaskHi(lineCv,lw,lh,false),am=strokeMaskHi(im,iw,ih,true);
+  const level=M=>{
+    const k=Math.min(1,M/Math.max(lw,lh)),w=Math.round(lw*k),h=Math.round(lh*k);
+    const DT=chamfer(poolMask(lm,w,h),w,h),A=poolMask(am,w,h);
+    let pts=[];for(let p=0;p<w*h;p++)if(A[p])pts.push(p);
+    const step=Math.max(1,Math.floor(pts.length/6000));pts=pts.filter((_,i)=>i%step===0);
+    const U=new Float32Array(pts.length),V=new Float32Array(pts.length);pts.forEach((p,i)=>{U[i]=(p%w+.5)/w;V[i]=(Math.floor(p/w)+.5)/h});
+    const CAP=12*w/640;
+    // P = [sx, sy, cx, cy]: scale about the centre + shift, so scale and shift don't fight each other
+    const cost=P=>{let s=0;for(let i=0;i<U.length;i++){const x=Math.round(((U[i]-.5-P[2])/P[0]+.5)*w-.5),y=Math.round(((V[i]-.5-P[3])/P[1]+.5)*h-.5);
+      s+=x<0||y<0||x>=w||y>=h?CAP:Math.min(CAP,DT[y*w+x])}return s/U.length};
+    return {n:pts.length,cost};
+  };
+  const descend=(cost,P,best,steps)=>{
+    for(const st of steps){
+      let imp=true,guard=0;
+      while(imp&&guard++<60){imp=false;
+        const moves=[];for(let i=0;i<4;i++)for(const sg of [1,-1]){const Q=P.slice();Q[i]+=sg*st;moves.push(Q)}
+        for(const sg of [1,-1])for(const sh of [1,-1]){const Q=P.slice();Q[0]+=sg*st;Q[2]+=sh*st/2;moves.push(Q);const R=P.slice();R[1]+=sg*st;R[3]+=sh*st/2;moves.push(R)}
+        for(const Q of moves){
+          if(Q[0]<.78||Q[0]>1.12||Q[1]<.78||Q[1]>1.12||Math.abs(Q[2])>.12||Math.abs(Q[3])>.12)continue;
+          const cc=cost(Q);if(cc<best-1e-5){best=cc;P=Q;imp=true}}}
+    }
+    return [P,best];
+  };
+  const lo=level(640);
+  if(lo.n<50)return {sx:1,sy:1,tx:0,ty:0,ok:false};
+  let P=[1,1,0,0],best=lo.cost(P);const c0=best;
   for(const k of [1,0.96,0.92,0.88,0.84,1.04])                                    // coarse grid: models sometimes shrink the drawing onto a "page"
-    for(let a=-0.06;a<=0.0601;a+=0.0025)for(let b=-0.06;b<=0.0601;b+=0.0025){const Q=[k,k,a,b],cc=cost(Q);if(cc<best){best=cc;P=Q}}
-  for(const st of [0.01,0.005,0.0025,0.0012,0.0006,0.0003]){
-    let imp=true,guard=0;
-    while(imp&&guard++<60){imp=false;
-      const moves=[];for(let i=0;i<4;i++)for(const sg of [1,-1]){const Q=P.slice();Q[i]+=sg*st;moves.push(Q)}
-      for(const sg of [1,-1])for(const sh of [1,-1]){const Q=P.slice();Q[0]+=sg*st;Q[2]+=sh*st/2;moves.push(Q);const R=P.slice();R[1]+=sg*st;R[3]+=sh*st/2;moves.push(R)}
-      for(const Q of moves){
-        if(Q[0]<.78||Q[0]>1.12||Q[1]<.78||Q[1]>1.12||Math.abs(Q[2])>.12||Math.abs(Q[3])>.12)continue;
-        const cc=cost(Q);if(cc<best-1e-5){best=cc;P=Q;imp=true}}}
-  }
+    for(let a=-0.06;a<=0.0601;a+=0.0025)for(let b=-0.06;b<=0.0601;b+=0.0025){const Q=[k,k,a,b],cc=lo.cost(Q);if(cc<best){best=cc;P=Q}}
+  [P,best]=descend(lo.cost,P,best,[0.01,0.005,0.0025,0.0012]);
   if(!(best<c0))P=[1,1,0,0];
+  const hiM=Math.max(lw,lh);
+  if(hiM>800){                                                                     // fine level: 1 px here = 1 px in the output (up to 2048)
+    const hi=level(Math.min(2048,hiM));
+    if(hi.n>=50){const b0=hi.cost(P);[P]=descend(hi.cost,P,b0,[0.0012,0.0006,0.0003,0.00015,0.00008])}
+  }
   return {sx:P[0],sy:P[1],tx:.5-.5*P[0]+P[2],ty:.5-.5*P[1]+P[3],ok:true,c0,c1:best};
 }
 async function colorLayers(r,maxSide){
