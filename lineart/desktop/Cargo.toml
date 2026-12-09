@@ -1,0 +1,23 @@
+[package]
+name = "lineart_desktop"
+version = "1.0.0"
+edition = "2021"
+description = "LineArt Windows app: the online LineArt page in its own WebView2 window, calling the AI APIs directly (no relay)"
+
+[[bin]]
+name = "LineArt"
+path = "src/main.rs"
+
+[dependencies]
+wry = "0.47"
+tao = "0.30"
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

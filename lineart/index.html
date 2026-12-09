@@ -237,6 +237,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;
   </div>
   <div class="tog" id="pageTog" style="margin-left:14px"><button data-g="line" data-i="线稿">线稿</button><button data-g="color" data-i="上色">上色</button></div>
   <div class="grow"></div>
+  <a class="btn ghost" id="dlExe" href="LineArt.exe" download hidden data-i="⬇ Windows 版">⬇ Windows 版</a>
   <a class="btn ghost" href="../" data-i="← 07 工具箱">← 07 工具箱</a>
   <div class="vsep"></div>
   <div class="num"><select id="lang" aria-label="language"><option value="zh">中文</option><option value="en">EN</option><option value="ko">한국어</option></select></div>
@@ -609,6 +610,23 @@ const I18N={
 "自动保存失败：":["Auto-save failed: ", "자동 저장 실패: "],
 "文件名（空 = 日期）":["File name (empty = date)", "파일 이름(비우면 날짜)"],
 "命名：":["Names: ", "이름: "],
+"⬇ Windows 版":["⬇ Windows app", "⬇ Windows 버전"],
+"Windows 版：直接连接 API，不经过中转，更快；Key 用你自己设的密码加密保存。双击就能用（需要 WebView2，Win11 自带）。":["Windows app: talks to the APIs directly (no relay, faster); your keys are encrypted with a password you choose. Just double-click (needs WebView2, built into Windows 11).", "Windows 버전: 중계 없이 API에 바로 연결해 더 빠르고, 키는 직접 정한 비밀번호로 암호화해 저장합니다. 더블클릭으로 실행(WebView2 필요, Win11 기본 포함)."],
+"Windows 版直接连接 API，不需要中转。":["The Windows app talks to the APIs directly; no relay needed.", "Windows 버전은 API에 바로 연결하므로 중계가 필요 없습니다."],
+"设置密码":["Set a password", "비밀번호 설정"],
+"输入密码":["Enter your password", "비밀번호 입력"],
+"这个密码用来加密保存你的 API Key，每次打开都要输入。忘记了可以重设，但保存的 Key 会被删除。":["This password encrypts your saved API keys; you enter it every time you open the app. If you forget it you can set a new one, but the saved keys are deleted.", "이 비밀번호로 저장된 API 키를 암호화하며, 열 때마다 입력합니다. 잊어버리면 다시 정할 수 있지만 저장된 키는 삭제됩니다."],
+"输入你设的密码，解锁保存的 API Key。":["Enter your password to unlock the saved API keys.", "정한 비밀번호를 입력하면 저장된 API 키가 열립니다."],
+"密码":["Password", "비밀번호"],
+"再输一次":["Once more", "한 번 더"],
+"忘记密码？":["Forgot it?", "비밀번호를 잊었나요?"],
+"确定":["OK", "확인"],
+"解锁":["Unlock", "잠금 해제"],
+"密码至少 4 位。":["At least 4 characters.", "4자 이상이어야 합니다."],
+"两次输入的不一样。":["The two entries differ.", "두 번 입력한 것이 다릅니다."],
+"密码不对。":["Wrong password.", "비밀번호가 틀렸습니다."],
+"重设密码会删除这台电脑上保存的 API Key（其它设置会保留）。继续吗？":["Setting a new password deletes the API keys saved on this computer (other settings stay). Continue?", "비밀번호를 다시 정하면 이 컴퓨터에 저장된 API 키가 삭제됩니다(다른 설정은 유지). 계속할까요?"],
+"这里不能加密（需要 https 页面）。":["Encryption is not available here (needs an https page).","여기서는 암호화를 쓸 수 없습니다(https 페이지 필요)."],
 "自定义…":["Custom…","직접 입력…"],
 "填模型 ID":["Model ID","모델 ID 입력"],
 "在本机记住 Key":["Remember key here","이 PC에 키 기억"],
@@ -758,21 +776,24 @@ function renderLongs(){
 
 /* ---------- state + local storage (keys never leave this browser except to the chosen API) ---------- */
 const LS="07tools.lineart.v1";
+const EXE=!!window.LINEART_EXE;                           // running inside LineArt.exe (WebView2, CORS off, keys in a password vault)
 const C=Object.assign({prov:"flux",keys:{},models:{},proxy:"",ratio:"3:4",tier:"2k",follow:"char",two:true,poseSrc:"sketch",clean:true,skStr:0.6,skBlur:6,post:{on:true,preset:"clean",color:"#111111",thick:0,wobble:0,press:0,grain:0},style:"ref",remember:true,lang:null,theme:null,page:"line",proxyMode:null,color:{}},
   (()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}})());
 C.keys=C.keys||{};C.models=C.models||{};
 if(!/^\d+:\d+$/.test(C.ratio))C.ratio="3:4";   // older saves had "auto"
 if(!C.tierPref)C.tierPref="2k";if(C.skStr==null)C.skStr=0.6;if(C.follow!=="sketch")C.follow="char";if(C.two==null)C.two=true;if(C.skBlur==null)C.skBlur=6;C.post=Object.assign({on:true,preset:"clean",color:"#111111",thick:0,wobble:0,press:0,grain:0},C.post||{});delete C.long;delete C.crop;
-C.color=Object.assign({hole:"auto",aiLines:true,align:true,range:"bg",flatP:true,lock:true,flat:true,gap:2,view:"mix",blk:true},C.color||{});
-if(C.color.hv!==2){C.color.hole="auto";C.color.hv=2}   // one-time: everyone starts on the resolution-based default
+C.color=Object.assign({hole:"auto",aiLines:true,align:true,range:"bg",flatP:false,lock:true,flat:false,gap:2,view:"mix",blk:true},C.color||{});
+if(C.color.hv!==2){C.color.hole="auto";C.color.hv=2}
+if(C.color.fl!==1){C.color.flatP=false;C.color.flat=false;C.color.fl=1}   // one-time: flat colouring and per-area flatten start off   // one-time: everyone starts on the resolution-based default
 if(C.fv!==1){C.prov="flux";C.fv=1}                       // one-time: everyone starts on FLUX (the main model)
 if(C.pv!==1){C.page="color";C.pv=1}                     // one-time: everyone opens on the colouring page
 if(C.page!=="line")C.page="color";                     // default page = colouring
 if(!C.proxyMode)C.proxyMode=C.proxy&&!/proxy\.07s\.link|222\.96\.27\.161/.test(C.proxy)?"custom":"auto";   // older saves: another typed address = custom
 function save(){
   const c=Object.assign({},C);
-  if(!C.remember)c.keys={};
+  if(!C.remember||EXE)c.keys={};
   try{localStorage.setItem(LS,JSON.stringify(c))}catch(e){}
+  if(EXE)vaultSave();
 }
 const S={places:{line:{mode:"contain",zoom:1,ox:0,oy:0},color:{mode:"contain",zoom:1,ox:0,oy:0}},sketch:null,refs:[],style:null,
   line:null,cstyle:[],blocks:null,results:[],cur:-1,busy:false,promptManual:false};
@@ -1527,6 +1548,7 @@ const PROXIES=["https://proxy.07s.link","http://222.96.27.161:8787"];
 const PROXY_ORDER=PROXIES.filter(u=>/^https:/.test(u)).sort(()=>Math.random()-.5).concat(PROXIES.filter(u=>!/^https:/.test(u)));   // https relays in random order: a class spreads over them
 let proxyGood=null;                                       // the relay that last worked this session ("" = direct)
 function proxyList(){
+  if(EXE)return [""];                                     // the exe calls the APIs directly
   const m=C.proxyMode,https=location.protocol==="https:",usable=u=>!(https&&/^http:/.test(u));
   if(m==="off")return [""];
   if(m==="custom")return [(C.proxy||"").replace(/\/+$/,"")];
@@ -1635,7 +1657,7 @@ async function runFlux(key,model,prompt,imgs,t){
     $("busyT").textContent=st==="Pending"?T("排队中…"):T("生成中…")+(p.progress!=null?" "+Math.round(p.progress*100)+"%":"");
     if(st==="Ready"){
       const url=p.result&&p.result.sample;
-      const relays=[proxyGood,...proxyList()].filter(Boolean);      // fetch through a relay so the canvas can read it
+      const relays=EXE?[""]:[proxyGood,...proxyList()].filter(Boolean);      // fetch through a relay so the canvas can read it (the exe needs none)
       for(const b of new Set(relays)){
         $("busyT").textContent=T("读取结果…");
         try{const r=await fetch(via(b,url));if(r.ok){return {src:URL.createObjectURL(await r.blob()),readable:true}}}catch(e){}
@@ -2225,7 +2247,7 @@ $("adPick").onclick=async()=>{
 $("adOff").onclick=async()=>{adDir=null;adOk=false;try{await kv.del("dir")}catch(e){}syncAd()};
 if(adSupported)kv.get("dir").then(d=>{adDir=d||null;return adCheck(false)}).catch(()=>syncAd());else syncAd();
 async function adWrite(name,blob){const fh=await adDir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close()}
-// files: line page → <base>.png (the AI line art); colour page → <base>.png (merged), <base>_color.png, <base>_ai.png
+// files: line page → <base>.png (the AI line art); colour page → <base>.png (merged), <base>_color.png, <base>_line.png, <base>.psd (layered), <base>_ai.png
 // a two-step line result shares the number: <base>_step1.png, then <base>.png
 async function autoSave(r){
   if(!adDir||!adOk||!r||!r.readable)return;
@@ -2238,6 +2260,10 @@ async function autoSave(r){
       const L=await colorLayers(r,0);
       await adWrite(base+".png",await cvBlob(mixLayers(L,C.color.lock)));names.push(base+".png");
       await adWrite(base+"_color.png",await cvBlob(L.fill));names.push(base+"_color.png");
+      const line=lineLayer(L);
+      await adWrite(base+"_line.png",await cvBlob(line));names.push(base+"_line.png");
+      const gd=cv=>cv.getContext("2d").getImageData(0,0,L.W,L.H).data;    // layered PSD: colour layer + line layer
+      await adWrite(base+".psd",makePsd(L.W,L.H,[{name:"color",data:gd(L.fill)},{name:"line",data:gd(line)}],gd(mixLayers(L,true))));names.push(base+".psd");
       await adWrite(base+"_ai."+ext,raw);names.push(base+"_ai."+ext);
     }else{await adWrite(base+step+"."+ext,raw);names.push(base+step+"."+ext)}
     if(!S.busy)setStatus(T("已自动保存到「")+adDir.name+"」 · "+names[0]+(names.length>1?" +"+(names.length-1):""));
@@ -2256,6 +2282,76 @@ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Ente
   syncPage();translatePage();fillStyles();syncPlaceUI();fillPresets();syncPostUI();renderRatios();renderSlots();renderProv();
   setStatus(T("就绪"));refresh();
 })();
+/* ---------- LineArt.exe: download link, direct calls, and the API keys locked with the student's own password ---------- */
+(()=>{
+  const a=$("dlExe");
+  a.hidden=EXE||!/Windows/i.test(navigator.userAgent);
+  a.title=T("Windows 版：直接连接 API，不经过中转，更快；Key 用你自己设的密码加密保存。双击就能用（需要 WebView2，Win11 自带）。");
+  if(EXE){
+    $("advDet").hidden=true;
+    const h=document.createElement("div");h.className="hint";h.textContent=T("Windows 版直接连接 API，不需要中转。");$("advDet").after(h);
+  }
+})();
+const VKEY="lineart_vault",TE=new TextEncoder(),TD=new TextDecoder();
+const b64e=b=>{const u=new Uint8Array(b);let s="";for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+var vaultKey=null,vaultSalt=null,vaultChain=Promise.resolve();   // var: save() can run before this line during start-up
+async function vDerive(pw,salt){
+  const base=await crypto.subtle.importKey("raw",TE.encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+function vaultSave(){                                       // keys → AES-GCM with the password-derived key (one write at a time)
+  if(!vaultKey)return;
+  vaultChain=vaultChain.then(async()=>{
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},vaultKey,TE.encode(JSON.stringify(C.remember?C.keys:{})));
+    localStorage.setItem(VKEY,JSON.stringify({v:1,salt:b64e(vaultSalt),iv:b64e(iv),ct:b64e(ct)}));
+  }).catch(()=>{});
+}
+async function vaultOpen(pw){                               // wrong password → AES-GCM refuses to decrypt → throws
+  const v=JSON.parse(localStorage.getItem(VKEY)),salt=b64d(v.salt),k=await vDerive(pw,salt);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(v.iv)},k,b64d(v.ct));
+  vaultKey=k;vaultSalt=salt;return JSON.parse(TD.decode(pt));
+}
+async function vaultCreate(pw){vaultSalt=crypto.getRandomValues(new Uint8Array(16));vaultKey=await vDerive(pw,vaultSalt);vaultSave()}
+function vaultUI(){
+  const plain=C.keys;C.keys={};$("key").value="";        // nothing usable until unlocked
+  const ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(10,16,28,.55);display:flex;align-items:center;justify-content:center";
+  document.body.appendChild(ov);
+  const done=keys=>{C.keys=Object.assign({},keys||{},plain);ov.remove();renderProv();refresh();save()};
+  const draw=mode=>{
+    const set=mode==="set";
+    ov.innerHTML=`<form style="background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:22px;width:360px;max-width:92vw;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.25)">
+      <div style="font-size:16px;font-weight:600">${esc(T(set?"设置密码":"输入密码"))}</div>
+      <div class="hint">${esc(T(set?"这个密码用来加密保存你的 API Key，每次打开都要输入。忘记了可以重设，但保存的 Key 会被删除。":"输入你设的密码，解锁保存的 API Key。"))}</div>
+      <div class="num"><input type="password" id="vp1" autocomplete="new-password" placeholder="${esc(T("密码"))}"></div>
+      ${set?`<div class="num"><input type="password" id="vp2" autocomplete="new-password" placeholder="${esc(T("再输一次"))}"></div>`:""}
+      <div class="hint" id="vErr" style="color:var(--orange);min-height:1em"></div>
+      <div class="row" style="gap:8px">${set?"":`<button type="button" class="btn ghost" id="vForgot">${esc(T("忘记密码？"))}</button>`}<div class="grow"></div><button class="btn primary" id="vGo">${esc(T(set?"确定":"解锁"))}</button></div>
+    </form>`;
+    const f=ov.querySelector("form"),err=t=>{ov.querySelector("#vErr").textContent=t};
+    setTimeout(()=>ov.querySelector("#vp1").focus(),0);
+    f.onsubmit=async e=>{
+      e.preventDefault();const p1=ov.querySelector("#vp1").value;
+      if(!(window.crypto&&crypto.subtle))return err(T("这里不能加密（需要 https 页面）。"));
+      if(set){
+        if(p1.length<4)return err(T("密码至少 4 位。"));
+        if(p1!==ov.querySelector("#vp2").value)return err(T("两次输入的不一样。"));
+        ov.querySelector("#vGo").disabled=true;await vaultCreate(p1);done({});
+      }else{
+        ov.querySelector("#vGo").disabled=true;
+        try{done(await vaultOpen(p1))}catch(x){ov.querySelector("#vGo").disabled=false;err(T("密码不对。"))}
+      }
+    };
+    if(!set)ov.querySelector("#vForgot").onclick=()=>{
+      if(!confirm(T("重设密码会删除这台电脑上保存的 API Key（其它设置会保留）。继续吗？")))return;
+      localStorage.removeItem(VKEY);vaultKey=null;draw("set");
+    };
+  };
+  draw(localStorage.getItem(VKEY)?"open":"set");
+}
+if(EXE)vaultUI();
 </script>
 </body>
 </html>
