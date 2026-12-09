@@ -359,6 +359,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;
         <button class="btn" id="adPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span data-i="自动保存到文件夹…">自动保存到文件夹…</span></button>
         <button class="btn ghost" id="adOff" hidden data-i="停用">停用</button>
         <div class="num" id="adNameWrap" hidden style="flex:1;min-width:120px"><input id="adName" maxlength="40" spellcheck="false" data-ip="文件名（空 = 日期）" placeholder="文件名（空 = 日期）"></div>
+        <span id="adExtra" hidden style="display:flex;gap:12px;flex-basis:100%"><label class="chk"><input type="checkbox" id="adMix"><span data-i="上色页也存合成图">上色页也存合成图</span></label><label class="chk"><input type="checkbox" id="adAi"><span data-i="上色页也存 AI 原图">上色页也存 AI 原图</span></label></span>
         <span class="hint" id="adState" style="flex-basis:100%"></span>
       </div>
     </section>
@@ -627,6 +628,8 @@ const I18N={
 "密码不对。":["Wrong password.", "비밀번호가 틀렸습니다."],
 "重设密码会删除这台电脑上保存的 API Key（其它设置会保留）。继续吗？":["Setting a new password deletes the API keys saved on this computer (other settings stay). Continue?", "비밀번호를 다시 정하면 이 컴퓨터에 저장된 API 키가 삭제됩니다(다른 설정은 유지). 계속할까요?"],
 "这里不能加密（需要 https 页面）。":["Encryption is not available here (needs an https page).","여기서는 암호화를 쓸 수 없습니다(https 페이지 필요)."],
+"上色页也存合成图":["Colour page: also save the merged image", "채색: 합성 이미지도 저장"],
+"上色页也存 AI 原图":["Colour page: also save the raw AI image", "채색: AI 원본도 저장"],
 "自定义…":["Custom…","직접 입력…"],
 "填模型 ID":["Model ID","모델 ID 입력"],
 "在本机记住 Key":["Remember key here","이 PC에 키 기억"],
@@ -2235,10 +2238,13 @@ function adNext(){
 }
 function syncAd(){
   if(!adSupported){$("adPick").disabled=true;$("adOff").hidden=true;$("adNameWrap").hidden=true;$("adState").textContent=T("这个浏览器不支持自动保存到文件夹，请用 Chrome 或 Edge。");return}
-  $("adOff").hidden=!adDir;$("adNameWrap").hidden=!adDir;
+  $("adOff").hidden=!adDir;$("adNameWrap").hidden=!adDir;$("adExtra").hidden=!adDir;
+  $("adMix").checked=!!C.adMix;$("adAi").checked=!!C.adAi;
   if($("adName").value!==(C.adName||""))$("adName").value=C.adName||"";
   $("adState").textContent=!adDir?T("每次生成后自动把图片存进你选的文件夹。"):(adOk?T("已开启：")+adDir.name:T("已选「")+adDir.name+T("」，点开始时浏览器会问一次是否允许写入。"))+"  ·  "+T("命名：")+adPrefix()+"_001, _002 …";
 }
+$("adMix").onchange=e=>{C.adMix=e.target.checked;save()};
+$("adAi").onchange=e=>{C.adAi=e.target.checked;save()};
 $("adName").addEventListener("input",()=>{C.adName=adSafe($("adName").value);save();syncAd()});
 $("adPick").onclick=async()=>{
   try{const d=await showDirectoryPicker({id:"lineart",mode:"readwrite"});adDir=d;try{await kv.set("dir",d)}catch(e){}await adCheck(true)}
@@ -2247,7 +2253,7 @@ $("adPick").onclick=async()=>{
 $("adOff").onclick=async()=>{adDir=null;adOk=false;try{await kv.del("dir")}catch(e){}syncAd()};
 if(adSupported)kv.get("dir").then(d=>{adDir=d||null;return adCheck(false)}).catch(()=>syncAd());else syncAd();
 async function adWrite(name,blob){const fh=await adDir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close()}
-// files: line page → <base>.png (the AI line art); colour page → <base>.png (merged), <base>_color.png, <base>_line.png, <base>.psd (layered), <base>_ai.png
+// files: line page → <base>.png (the AI line art); colour page → <base>_color.png, <base>_line.png, <base>.psd (layered); optional <base>.png (merged), <base>_ai.png
 // a two-step line result shares the number: <base>_step1.png, then <base>.png
 async function autoSave(r){
   if(!adDir||!adOk||!r||!r.readable)return;
@@ -2258,13 +2264,13 @@ async function autoSave(r){
     const step=r.meta&&r.meta.step?"_step1":"",names=[];
     if(r.page==="color"){
       const L=await colorLayers(r,0);
-      await adWrite(base+".png",await cvBlob(mixLayers(L,C.color.lock)));names.push(base+".png");
       await adWrite(base+"_color.png",await cvBlob(L.fill));names.push(base+"_color.png");
       const line=lineLayer(L);
       await adWrite(base+"_line.png",await cvBlob(line));names.push(base+"_line.png");
       const gd=cv=>cv.getContext("2d").getImageData(0,0,L.W,L.H).data;    // layered PSD: colour layer + line layer
       await adWrite(base+".psd",makePsd(L.W,L.H,[{name:"color",data:gd(L.fill)},{name:"line",data:gd(line)}],gd(mixLayers(L,true))));names.push(base+".psd");
-      await adWrite(base+"_ai."+ext,raw);names.push(base+"_ai."+ext);
+      if(C.adMix){await adWrite(base+".png",await cvBlob(mixLayers(L,C.color.lock)));names.push(base+".png")}   // optional, off by default
+      if(C.adAi){await adWrite(base+"_ai."+ext,raw);names.push(base+"_ai."+ext)}
     }else{await adWrite(base+step+"."+ext,raw);names.push(base+step+"."+ext)}
     if(!S.busy)setStatus(T("已自动保存到「")+adDir.name+"」 · "+names[0]+(names.length>1?" +"+(names.length-1):""));
   }catch(e){showErr(T("自动保存失败：")+(e.message||String(e)))}
