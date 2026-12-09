@@ -1528,7 +1528,7 @@ async function api(url,opt){
   let r,L=proxyList();const wait=opt.wait;opt={...opt};delete opt.wait;
   if(proxyGood!=null&&L.includes(proxyGood))L=[proxyGood,...L.filter(x=>x!==proxyGood)];
   for(const b of L){
-    // while a big POST is in flight, ask the relay how long its line is (it lets 8 uploads through at a time)
+    // while a big POST is in flight, ask the relay how long its line is (it lets 20 uploads through at a time)
     let q=null,qt=null;
     if(b&&opt.method==="POST"){const keep=$("busyT").textContent;qt=setTimeout(function look(){
       fetch(b+"/status",{cache:"no-store"}).then(x=>x.ok?x.json():null).then(st=>{

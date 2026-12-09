@@ -35,7 +35,7 @@ cat > "$DIR/server.mjs" <<'LINEART_EOF'
 //   GET /health                       → "ok"
 //   GET /status                       → {"uploading":n,"waiting":n}  (the page shows the queue)
 //
-// Peak load: at most SLOTS uploads go out at the same time (default 8, env SLOTS); the rest wait
+// Peak load: at most SLOTS uploads go out at the same time (default 20, env SLOTS); the rest wait
 // in line, so each student's images go through quickly one after another instead of everyone
 // sharing the line at a crawl. The slot is freed as soon as the upload is done, not while the
 // model is still working.
@@ -70,7 +70,7 @@ const DONE = /Ready|Moderated|Error|Failed|not found|No Card/i;
 const okOrigin = o => ORIGINS.some(x => (typeof x === "string" ? x === o : x.test(o)));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let active = 0;                              // open requests, shown in the log
-const SLOTS = +process.env.SLOTS || 8;
+const SLOTS = +process.env.SLOTS || 20;
 let uploading = 0; const line = [];
 function slot() {                            // resolves with a release() once an upload slot is free
   return new Promise(ok => {
