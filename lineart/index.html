@@ -333,7 +333,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;
       <div class="field"><label for="style" data-i="风格">风格</label>
         <div class="num"><select id="style"></select></div>
       </div>
-      <div class="field"><label data-i="以谁为准">以谁为准</label>
+      <div class="field"><label data-i="画的是">画的是</label>
+        <div class="tog" id="lineKind" style="margin:0;width:max-content"><button data-k="char" data-i="人物">人物</button><button data-k="bg" data-i="背景">背景</button></div>
+      </div>
+      <div class="hint" id="lineKindHint" style="padding-left:72px"></div>
+      <div class="field" id="followField"><label data-i="以谁为准">以谁为准</label>
         <div class="tog" id="follow" style="margin:0;width:max-content"><button data-f="char" data-i="人物为主">人物为主</button><button data-f="sketch" data-i="贴草稿">贴草稿</button></div>
       </div>
       <div class="hint" id="followHint" style="padding-left:72px"></div>
@@ -642,6 +646,10 @@ const I18N={
 "透明 PNG 线稿：只给主体上色（上色范围不起作用）。":["Transparent PNG line art: only the subject is coloured (colour range is ignored).","투명 PNG 선화: 피사체만 칠합니다(채색 범위는 적용되지 않음)."],
 "这张线稿没有透明的地方，所以不能抠。要抠人物或物品，请上传外面透明的 PNG。":["This line art has no transparent area, so nothing can be cut out. To cut out a character or object, upload a PNG that is transparent outside.", "이 선화에는 투명한 부분이 없어 오려낼 수 없습니다. 인물이나 물체를 오려내려면 바깥이 투명한 PNG를 올리세요."],
 "要只给人物或物品上色并抠出来：在 ① 上传外面透明的 PNG 线稿，再勾上这里。":["To colour only a character or object and cut it out: upload a line art PNG that is transparent outside in ①, then tick this box.", "인물이나 물체만 칠해 오려내려면: ①에 바깥이 투명한 PNG 선화를 올린 뒤 여기를 체크하세요."],
+"画的是":["Drawing", "그리는 것"],
+"背景":["Background", "배경"],
+"背景模式：把场景草稿细化成线稿（拉直透视、补细节），不用人物参考和姿势。":["Background mode: refines a scene sketch into line art (straight perspective, added detail); no character refs or poses.", "배경 모드: 장면 스케치를 선화로 다듬습니다(투시 정리, 디테일 추가). 인물 참고와 포즈는 쓰지 않습니다."],
+"人物模式：可以放人物参考、用火柴人摆姿势。":["Character mode: use character references and the stick-figure pose.", "인물 모드: 인물 참고와 막대 인형 포즈를 쓸 수 있습니다."],
 "自定义…":["Custom…","직접 입력…"],
 "填模型 ID":["Model ID","모델 ID 입력"],
 "在本机记住 Key":["Remember key here","이 PC에 키 기억"],
@@ -792,7 +800,7 @@ function renderLongs(){
 /* ---------- state + local storage (keys never leave this browser except to the chosen API) ---------- */
 const LS="07tools.lineart.v1";
 const EXE=!!window.LINEART_EXE;                           // running inside LineArt.exe (WebView2, CORS off, keys in a password vault)
-const C=Object.assign({prov:"flux",keys:{},models:{},proxy:"",ratio:"3:4",tier:"2k",follow:"char",two:true,poseSrc:"sketch",clean:true,skStr:0.6,skBlur:6,post:{on:true,preset:"clean",color:"#111111",thick:0,wobble:0,press:0,grain:0},style:"ref",remember:true,lang:null,theme:null,page:"line",proxyMode:null,color:{}},
+const C=Object.assign({prov:"flux",keys:{},models:{},proxy:"",ratio:"3:4",tier:"2k",follow:"char",lineKind:"char",two:true,poseSrc:"sketch",clean:true,skStr:0.6,skBlur:6,post:{on:true,preset:"clean",color:"#111111",thick:0,wobble:0,press:0,grain:0},style:"ref",remember:true,lang:null,theme:null,page:"line",proxyMode:null,color:{}},
   (()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}})());
 C.keys=C.keys||{};C.models=C.models||{};
 if(!/^\d+:\d+$/.test(C.ratio))C.ratio="3:4";   // older saves had "auto"
@@ -996,9 +1004,10 @@ const OP_COL=[[255,0,0],[255,85,0],[255,170,0],[255,255,0],[170,255,0],[85,255,0
 const SKEL0={nose:[.5,.2],r_eye:[.485,.185],l_eye:[.515,.185],r_ear:[.465,.195],l_ear:[.535,.195],neck:[.5,.29],
   r_shoulder:[.42,.31],r_elbow:[.39,.44],r_wrist:[.37,.56],l_shoulder:[.58,.31],l_elbow:[.61,.44],l_wrist:[.63,.56],
   r_hip:[.45,.56],r_knee:[.45,.72],r_ankle:[.45,.88],l_hip:[.55,.56],l_knee:[.55,.72],l_ankle:[.55,.88]};
-const skelOn=()=>!isColor()&&(C.poseSrc==="skel"||C.poseSrc==="text");   // skeleton shown and editable
-const sendSkel=()=>!isColor()&&C.poseSrc==="skel";
-const textPose=()=>!isColor()&&C.poseSrc==="text";
+const isBg=()=>!isColor()&&C.lineKind==="bg";           // line page, background / scenery sketch: no characters, poses or refs
+const skelOn=()=>!isColor()&&!isBg()&&(C.poseSrc==="skel"||C.poseSrc==="text");   // skeleton shown and editable
+const sendSkel=()=>!isColor()&&!isBg()&&C.poseSrc==="skel";
+const textPose=()=>!isColor()&&!isBg()&&C.poseSrc==="text";
 /* drag hierarchy: moving a joint carries everything below it (neck = whole figure); Shift = this joint only */
 const SK_KIDS={neck:["nose","r_shoulder","l_shoulder","r_hip","l_hip"],nose:["r_eye","l_eye"],r_eye:["r_ear"],l_eye:["l_ear"],
   r_shoulder:["r_elbow"],r_elbow:["r_wrist"],l_shoulder:["l_elbow"],l_elbow:["l_wrist"],r_hip:["r_knee"],r_knee:["r_ankle"],l_hip:["l_knee"],l_knee:["l_ankle"]};
@@ -1218,7 +1227,7 @@ async function fitToRef(inner){
 })();
 
 /* ---------- prompt ---------- */
-const charFirstOn=()=>S.refs.length>0&&(skelOn()||C.follow==="char");
+const charFirstOn=()=>!isBg()&&S.refs.length>0&&(skelOn()||C.follow==="char");
 /* ---------- pose → words (for "text only": the model sees only the character reference) ---------- */
 function describePose(){
   const t=target(),J=skelPts(),P={};for(const k in J)P[k]=[J[k][0]*t.w,J[k][1]*t.h];
@@ -1394,6 +1403,7 @@ function colorPrompt(){
 }
 function autoPrompt(){
   if(isColor())return colorPrompt();
+  if(isBg())return bgPrompt(C.prov);
   if(C.prov==="flux")return linePromptFlux(lineCtx());
   if(C.prov==="seedream")return linePromptZh(lineCtx());
   const st=STYLES.find(x=>x[0]===C.style)||STYLES[0],style=st[2]||"line art";
@@ -1459,13 +1469,59 @@ function syncPrompt(){
 $("prompt").addEventListener("input",()=>{S.promptManual=true;syncPrompt()});
 $("promptReset").onclick=()=>{S.promptManual=false;syncPrompt()};
 $("extra").addEventListener("input",syncPrompt);
+/* background mode: sketch (image 1) → detailed scenery line art; optional style sample = image 2 */
+function bgPrompt(prov){
+  const st=STYLES.find(x=>x[0]===C.style)||STYLES[0],ex=$("extra").value.trim(),hasS=!!S.style,L=[];
+  if(prov==="flux"){
+    L.push(`Turn image 1, a rough background sketch, into finished, detailed ${st[0]==="ref"||!st[2]?"clean line art":st[2]}.`);
+    L.push("Same composition, camera angle and perspective: every building, object and landscape element stays in place at the same size.");
+    L.push("Straight, clean architectural lines with consistent perspective that follows the sketch's vanishing points.");
+    L.push("Add fitting detail in line where the sketch suggests it: windows, bricks, tiles, wood grain, leaves, grass, rocks, clouds.");
+    L.push("No people or animals unless the sketch draws them. Guide lines, arrows, colour marks and grey paper are left out.");
+    if(hasS)L.push("Line weight and inking style like image 2.");
+    L.push("Crisp black lines on pure white, line only, open white inside every shape.");
+    if(ex)L.push(ex);
+    return L.join("\n");
+  }
+  if(prov==="seedream"){
+    L.push(`把草稿图1重画成完成的、细节丰富的${st[0]==="ref"||st[0]==="none"?"":st[1]+"风格的"}背景线稿。`);
+    L.push("构图、镜头角度、透视不变，每栋建筑、每个物体和景物的位置大小都不变。");
+    L.push("建筑线条拉直、干净，透视统一，按草稿的消失点。");
+    L.push("在草稿暗示的地方用线条补上合适的细节：窗户、砖块、瓦片、木纹、树叶、草、石头、云。");
+    L.push("草稿没画的人和动物不要加。忽略辅助线、箭头、颜色标记和灰色纸底。");
+    if(hasS)L.push("线条粗细和描线风格参考图2，不用它的内容。");
+    L.push("不裁切、不缩放、不加边框。输出纯白底黑色线稿：不上色，无灰色填充、阴影、网点、文字和水印。");
+    if(ex)L.push("补充要求："+ex);
+    return L.join("\n");
+  }
+  L.push("Image 1 is a rough sketch of a background or scene (architecture, interior, street or landscape).");
+  L.push(`Redraw it as finished, detailed ${st[0]==="ref"||!st[2]?"clean line art":st[2]}.`);
+  L.push("Keep the composition, the camera angle, the horizon line and the perspective exactly as sketched. Every building, piece of furniture, object and landscape element stays at the same position and size. Do not crop, zoom, rotate or add a border.");
+  L.push("Clean up the construction: straighten architectural lines, make parallel edges converge consistently towards the sketch's vanishing points, and give objects solid, believable shapes.");
+  L.push("Refine it with fitting detail drawn as line, wherever the sketch suggests it: window frames, bricks, roof tiles, planks and wood grain, leaves and foliage, grass, rocks, clouds. Keep the detail balanced so the main shapes stay readable.");
+  L.push("Do not add people or animals that are not in the sketch. Leave out guide lines, arrows, colour marks, notes and the grey paper texture.");
+  if(hasS)L.push("Image 2 is a style sample: match its line weight and inking style only, not its content.");
+  L.push("Output black line art on a pure white background: line only, no colour, no grey fills, no shading, no screentone, no text, no watermark.");
+  if(ex)L.push("Additional request: "+ex);
+  return L.join("\n");
+}
+function syncKind(){
+  const bg=isBg();
+  document.querySelectorAll("#lineKind button").forEach(b=>b.classList.toggle("on",b.dataset.k===(C.lineKind||"char")));
+  $("lineKindHint").textContent=T(bg?"背景模式：把场景草稿细化成线稿（拉直透视、补细节），不用人物参考和姿势。":"人物模式：可以放人物参考、用火柴人摆姿势。");
+  $("followField").hidden=bg;$("followHint").hidden=bg;
+  const rs=document.querySelector('.slot[data-slot="refs"]');if(rs)rs.hidden=bg;
+  $("poseSrc").hidden=bg;
+}
 function syncFollow(){
+  syncKind();
   document.querySelectorAll("#follow button").forEach(b=>{b.classList.toggle("on",b.dataset.f===C.follow);b.disabled=b.dataset.f!=="sketch"&&!S.refs.length});
   $("followHint").textContent=T(!S.refs.length?"没有人物参考时，只按草稿画。":
     {sketch:"线条照着草稿画，人物参考只补发型、五官、衣服等细节。",char:"长相、体型、比例全按人物参考，草稿只提供姿势和大致位置（推荐）。"}[C.follow]);
-  $("two").checked=C.two;$("twoWrap").hidden=!charFirstOn();
+  $("two").checked=C.two;$("twoWrap").hidden=!charFirstOn();if(isBg())$("followHint").hidden=true;
   $("clean").checked=C.clean;$("skStr").value=Math.round(C.skStr*100);$("skStrV").textContent=Math.round(C.skStr*100)+"%";$("skBlur").value=C.skBlur;$("skBlurV").textContent=C.skBlur;
 }
+$("lineKind").onclick=e=>{const b=e.target.closest("button");if(!b)return;C.lineKind=b.dataset.k;if(C.lineKind==="bg"&&C.style==="ref")C.style="clean";save();syncFollow();fillStyles&&fillStyles();refresh()};
 $("follow").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;C.follow=b.dataset.f;save();syncFollow();refresh()};
 $("clean").onchange=e=>{C.clean=e.target.checked;save();refresh()};
 $("two").onchange=e=>{C.two=e.target.checked;save();refresh()};
@@ -1730,7 +1786,7 @@ async function generate(){
     const two=twoStep();
     const skL=skelOn()?"OpenPose skeleton":"pose sketch";
     if(!charFirst&&!(textPose()&&!S.sketch))add(sk,skL);
-    S.refs.forEach(r=>add(encodeImg(r,1536),"character reference"));
+    if(!isBg())S.refs.forEach(r=>add(encodeImg(r,1536),"character reference"));
     if(charFirst&&!(textPose()&&!S.sketch))add(sk,skL);
     const styleImg=S.style?encodeImg(S.style,1536):null;
     if(styleImg&&!two)add(styleImg,"style sample");
