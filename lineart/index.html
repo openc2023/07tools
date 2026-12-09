@@ -744,7 +744,8 @@ if(!/^\d+:\d+$/.test(C.ratio))C.ratio="3:4";   // older saves had "auto"
 if(!C.tierPref)C.tierPref="2k";if(C.skStr==null)C.skStr=0.6;if(C.follow!=="sketch")C.follow="char";if(C.two==null)C.two=true;if(C.skBlur==null)C.skBlur=6;C.post=Object.assign({on:true,preset:"clean",color:"#111111",thick:0,wobble:0,press:0,grain:0},C.post||{});delete C.long;delete C.crop;
 C.color=Object.assign({hole:"auto",aiLines:true,align:true,range:"bg",flatP:true,lock:true,flat:true,gap:2,view:"mix",blk:true},C.color||{});
 if(C.color.hv!==2){C.color.hole="auto";C.color.hv=2}   // one-time: everyone starts on the resolution-based default
-if(C.page!=="color")C.page="line";
+if(C.pv!==1){C.page="color";C.pv=1}                     // one-time: everyone opens on the colouring page
+if(C.page!=="line")C.page="color";                     // default page = colouring
 if(!C.proxyMode)C.proxyMode=C.proxy&&!/proxy\.07s\.link|222\.96\.27\.161/.test(C.proxy)?"custom":"auto";   // older saves: another typed address = custom
 function save(){
   const c=Object.assign({},C);
