@@ -16,4 +16,4 @@ services:
       - PORT=8787
       - HOST=0.0.0.0            # set 127.0.0.1 once https://proxy.07s.link reverse-proxies to it
       # - ORIGINS=https://another.page.com
-    mem_limit: 128m
+    mem_limit: 1g

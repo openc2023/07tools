@@ -588,6 +588,9 @@ const I18N={
 "补满（线下也有颜色）":["Full (colour under the lines too)", "전부 채움(선 아래도 색)"],
 "去掉 AI 自己画的线":["Remove the AI's own lines","AI가 그린 선도 제거"],
 "自动：1K 补 1 px，2K 补 2 px":["Auto: 1 px at 1K, 2 px at 2K","자동: 1K는 1px, 2K는 2px"],
+"中转繁忙，排队中…":["Relay busy, waiting in line…", "중계 서버 혼잡, 대기 중…"],
+"前面约 ":["about ", "앞에 약 "],
+" 个":[" ahead", " 개"],
 "自定义…":["Custom…","직접 입력…"],
 "填模型 ID":["Model ID","모델 ID 입력"],
 "在本机记住 Key":["Remember key here","이 PC에 키 기억"],
@@ -1502,6 +1505,7 @@ addEventListener("resize",()=>{drawPreview()});
 /* ---------- network ---------- */
 /* two default CORS relays (proxy/ folder): https first; the http one only works when the page itself is not https */
 const PROXIES=["https://proxy.07s.link","http://222.96.27.161:8787"];
+const PROXY_ORDER=PROXIES.filter(u=>/^https:/.test(u)).sort(()=>Math.random()-.5).concat(PROXIES.filter(u=>!/^https:/.test(u)));   // https relays in random order: a class spreads over them
 let proxyGood=null;                                       // the relay that last worked this session ("" = direct)
 function proxyList(){
   const m=C.proxyMode,https=location.protocol==="https:",usable=u=>!(https&&/^http:/.test(u));
@@ -1509,7 +1513,7 @@ function proxyList(){
   if(m==="custom")return [(C.proxy||"").replace(/\/+$/,"")];
   if(m==="p1")return [PROXIES[0]];
   if(m==="p2")return [PROXIES[1]];
-  const L=PROXIES.filter(usable);
+  const L=PROXY_ORDER.filter(usable);
   if(C.prov==="gemini")L.unshift("");                     // Google answers browsers directly
   return L.length?L:[""];
 }
@@ -1521,10 +1525,17 @@ function syncProxyUI(){
   $("proxyState").textContent=proxyGood==null?"":T("这次用的是：")+(proxyGood||T("直连"));
 }
 async function api(url,opt){
-  let r,L=proxyList();
+  let r,L=proxyList();const wait=opt.wait;opt={...opt};delete opt.wait;
   if(proxyGood!=null&&L.includes(proxyGood))L=[proxyGood,...L.filter(x=>x!==proxyGood)];
   for(const b of L){
-    try{r=await fetch(via(b,url),opt);if(proxyGood!==b){proxyGood=b;syncProxyUI()}break}catch(e){}
+    // while a big POST is in flight, ask the relay how long its line is (it lets 8 uploads through at a time)
+    let q=null,qt=null;
+    if(b&&opt.method==="POST"){const keep=$("busyT").textContent;qt=setTimeout(function look(){
+      fetch(b+"/status",{cache:"no-store"}).then(x=>x.ok?x.json():null).then(st=>{
+        if(!st||qt==null)return;if(st.waiting>0){q=st;$("busyT").textContent=T("中转繁忙，排队中…")+" ("+T("前面约 ")+st.waiting+T(" 个")+")"}else if(q){q=null;$("busyT").textContent=keep}
+      }).catch(()=>{});if(qt!=null)qt=setTimeout(look,3000)},2500)}
+    try{r=await fetch(via(b,url)+(wait&&b?"&wait=1":""),opt);if(proxyGood!==b){proxyGood=b;syncProxyUI()}break}catch(e){}
+    finally{clearTimeout(qt);qt=null}
   }
   if(!r)throw new Error(T("网络请求失败：可能被跨域（CORS）拦截，或代理连不上。试过：")+L.map(b=>b||T("直连")).join("、")+"\n"+T("打开「高级：跨域代理」换一个再试；在线版（https）只能用 https 的代理。"));
   const txt=await r.text();let j=null;try{j=JSON.parse(txt)}catch(e){}
@@ -1588,7 +1599,7 @@ async function runFlux(key,model,prompt,imgs,t){
   const h={"Content-Type":"application/json","accept":"application/json","x-key":key};
   const url="https://api.bfl.ai/v1/"+encodeURIComponent(model.split(":")[0]);
   let j;
-  const post=(du,br)=>api(url,{method:"POST",headers:h,body:JSON.stringify(fluxBody(model,prompt,imgs,t,du,br))});
+  const post=(du,br)=>api(url,{method:"POST",headers:h,body:JSON.stringify(fluxBody(model,prompt,imgs,t,du,br)),wait:true});   // a new relay waits for the image itself (1 request instead of dozens of polls)
   try{j=await post(false,false)}
   catch(e){
     if(!/HTTP (400|422)/.test(e.message))throw e;
@@ -1597,10 +1608,10 @@ async function runFlux(key,model,prompt,imgs,t){
     else throw e;
   }
   const poll=j.polling_url||("https://api.bfl.ai/v1/get_result?id="+encodeURIComponent(j.id));
-  const t0=Date.now();
+  const t0=Date.now();let first=j.status&&j.status!=="Pending"?j:null;   // the relay may already hand back the finished result
   while(Date.now()-t0<240000){
-    await sleep(900);
-    const p=await api(poll,{headers:{"accept":"application/json","x-key":key}});
+    if(!first)await sleep(2000);
+    const p=first||await api(poll,{headers:{"accept":"application/json","x-key":key}});first=null;
     const st=p.status;
     $("busyT").textContent=st==="Pending"?T("排队中…"):T("生成中…")+(p.progress!=null?" "+Math.round(p.progress*100)+"%":"");
     if(st==="Ready"){
@@ -1682,7 +1693,7 @@ async function generateColor(key,model){
     const add=(d,l)=>{imgs.push(d);labels.push(`Image ${imgs.length} (${l})`)};
     add(buildSketchCanvas(t,up).toDataURL("image/png"),"line art to colour, keep every line");
     S.cstyle.forEach(r=>add(encodeImg(r,1536),"colouring style reference"));
-    if(S.blocks)add(buildBlocksCanvas(t,up).toDataURL("image/jpeg",0.9),"rough colour blocks");
+    if(S.blocks)add(buildBlocksCanvas(t,Math.min(up,1024/Math.max(t.w,t.h))).toDataURL("image/jpeg",0.85),"rough colour blocks");   // rough guide: 1024 px is plenty
     const prompt=$("prompt").value.trim()||autoPrompt();
     const res=C.prov==="seedream"?await runSeedream(key,model,prompt,imgs,t):C.prov==="gemini"?await runGemini(key,model,prompt,imgs,t,labels):await runFlux(key,model,prompt,imgs,t);
     const out=await finish(res,t);
