@@ -1864,9 +1864,19 @@ function dilate(A,W,H,r){
     last=1e9;for(let y=H-1;y>=0;y--){if(B[y*W+x])last=y;if(last-y<=r)D[y*W+x]=1}}
   return D;
 }
+/* which pixels of the uploaded line art are lines: relative to its own paper and ink, so light pencil lines count too */
+function inkMask(ld,N){
+  const L=new Uint8Array(N),hist=new Uint32Array(256);
+  for(let p=0,i=0;p<N;p++,i+=4){const l=Math.round(.299*ld[i]+.587*ld[i+1]+.114*ld[i+2]);L[p]=l;hist[l]++}
+  let acc=0,paper=255,ink=0,a=0;
+  for(let v=0;v<256;v++){acc+=hist[v];if(acc>=N*0.5){paper=v;break}}
+  for(let v=0;v<256;v++){a+=hist[v];if(a>=N*0.002){ink=v;break}}
+  const thr=Math.min(paper-12,paper-0.3*(paper-ink)),M=new Uint8Array(N);
+  for(let p=0;p<N;p++)if(L[p]<thr)M[p]=1;
+  return M;
+}
 function flatten(d,ld,W,H,gap){
-  const N=W*H;let bar=new Uint8Array(N);
-  for(let p=0,i=0;p<N;p++,i+=4)if(.299*ld[i]+.587*ld[i+1]+.114*ld[i+2]<170)bar[p]=1;
+  const N=W*H;let bar=inkMask(ld,N);
   bar=dilate(bar,W,H,gap);
   const lab=new Int32Array(N),st=new Int32Array(N),mR=[0],mG=[0],mB=[0];let R=0;
   for(let p=0;p<N;p++){
@@ -1902,10 +1912,15 @@ function flatten(d,ld,W,H,gap){
 /* colour layer = AI image minus the line art: pixels under the uploaded lines (and the AI's own dark strokes just next to them,
    in case it drew them a little off) are removed and refilled from the surrounding colour, ring by ring, so gradients survive */
 function unline(d,ld,W,H,gap,u){
-  const N=W*H,ours=new Uint8Array(N);
-  for(let p=0,i=0;p<N;p++,i+=4)if(.299*ld[i]+.587*ld[i+1]+.114*ld[i+2]<170)ours[p]=1;
+  const N=W*H,ours=inkMask(ld,N);
   const bar=dilate(ours,W,H,Math.max(1,gap)),near=dilate(ours,W,H,gap+Math.round(4*u));
-  for(let p=0,i=0;p<N;p++,i+=4)if(!bar[p]&&near[p]&&.299*d[i]+.587*d[i+1]+.114*d[i+2]<170)bar[p]=1;
+  // the AI's own strokes next to ours: darker than their surroundings (box-blurred luminance via an integral image)
+  const R=Math.max(2,Math.round(4*u)),I=new Float64Array((W+1)*(H+1)),lum=new Float32Array(N);
+  for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const i=(y*W+x)*4,l=.299*d[i]+.587*d[i+1]+.114*d[i+2];lum[y*W+x]=l;row+=l;I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+row}}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x;if(bar[p]||!near[p])continue;
+    const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);
+    const mean=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((x1-x0)*(y1-y0));
+    if(lum[p]<mean-14||lum[p]<70)bar[p]=1}
   const bar2=dilate(bar,W,H,1);for(let p=0;p<N;p++)if(near[p])bar[p]=bar2[p];   // + their soft edge
   const known=new Uint8Array(N),queued=new Uint8Array(N);let front=[];
   for(let p=0;p<N;p++)known[p]=bar[p]?0:1;
@@ -1929,8 +1944,8 @@ function registerAI(im,lineCv){
   const M=640,lw=lineCv.width,lh=lineCv.height,k=Math.min(1,M/Math.max(lw,lh)),w=Math.round(lw*k),h=Math.round(lh*k),N=w*h;
   const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true});
   g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(lineCv,0,0,w,h);let d=g.getImageData(0,0,w,h).data;
-  const DT=new Float32Array(N),BIG=1e6;
-  for(let p=0;p<N;p++)DT[p]=.299*d[p*4]+.587*d[p*4+1]+.114*d[p*4+2]<170?0:BIG;
+  const DT=new Float32Array(N),BIG=1e6,ink=inkMask(d,N);
+  for(let p=0;p<N;p++)DT[p]=ink[p]?0:BIG;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;let v=DT[p];               // two-pass chamfer (1, 1.4)
     if(x>0)v=Math.min(v,DT[p-1]+1);if(y>0){v=Math.min(v,DT[p-w]+1);if(x>0)v=Math.min(v,DT[p-w-1]+1.4);if(x<w-1)v=Math.min(v,DT[p-w+1]+1.4)}DT[p]=v}
   for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const p=y*w+x;let v=DT[p];
